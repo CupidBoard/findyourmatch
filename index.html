@@ -385,18 +385,36 @@
               <input type="text" name="handle" required placeholder="@handle or name" class="zine-input w-full px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Vibe</label>
-              <select name="vibe" class="zine-select w-full px-3 py-2 text-sm">
+              <label class="block text-xs font-bold uppercase mb-1">Vibe *</label>
+              <select name="vibe" required class="zine-select w-full px-3 py-2 text-sm">
                 <option value="Soft Cottagecore">🌿 Soft Cottagecore</option>
                 <option value="Chaotic Femme">✨ Chaotic Femme</option>
                 <option value="Golden Retriever">🐶 Golden Retriever</option>
                 <option value="Indie Bookworm">📚 Indie Bookworm</option>
                 <option value="Night Owl DJ">🎧 Night Owl DJ</option>
+                <option value="Cozy Café">☕ Cozy Café</option>
+                <option value="Sunlit Clean Girl">🌸 Sunlit Clean Girl</option>
+                <option value="Alt Streetwear">🖤 Alt Streetwear</option>
+                <option value="Hopeless Romantic">💌 Hopeless Romantic</option>
+                <option value="Lowkey Gamer">🎮 Lowkey Gamer</option>
+                <option value="Film & Vinyl">🎞️ Film &amp; Vinyl</option>
+                <option value="Gym & Matcha">🏋️ Gym &amp; Matcha</option>
               </select>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Sex *</label>
+              <select id="sex-select" name="sex" required class="zine-select w-full px-3 py-2 text-sm">
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Intersex">Intersex</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+                <option value="Other">Other:</option>
+              </select>
+              <input id="sex-other" type="text" name="sexOther" placeholder="Type sex..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
+            </div>
             <div>
               <label class="block text-xs font-bold uppercase mb-1">Pool / Orientation *</label>
               <select id="orientation-select" name="orientation" required class="zine-select w-full px-3 py-2 text-sm">
@@ -436,15 +454,15 @@
               <input type="number" name="age" required min="18" max="120" placeholder="21" class="zine-input w-full px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Whats ur insta @</label>
-              <input type="text" name="insta" placeholder="@ig_handle" class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">Whats ur insta @ *</label>
+              <input type="text" name="insta" required placeholder="@ig_handle" class="zine-input w-full px-3 py-2 text-sm" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Job Status</label>
-              <select name="workStatus" class="zine-select w-full px-3 py-2 text-sm">
+              <label class="block text-xs font-bold uppercase mb-1">Job Status *</label>
+              <select name="workStatus" required class="zine-select w-full px-3 py-2 text-sm">
                 <option value="Working">Working</option>
                 <option value="Student">Student</option>
                 <option value="Freelance">Freelance</option>
@@ -452,19 +470,19 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Job / Industry</label>
-              <input type="text" name="jobTitle" placeholder="Nurse, Designer..." class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">Job / Industry *</label>
+              <input type="text" name="jobTitle" required placeholder="Nurse, Designer..." class="zine-input w-full px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">City / Area</label>
-              <input type="text" name="location" placeholder="Manila, QC..." class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">City / Area *</label>
+              <input type="text" name="location" required placeholder="Manila, QC..." class="zine-input w-full px-3 py-2 text-sm" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Type</label>
-              <select id="type-select" name="type" class="zine-select w-full px-3 py-2 text-sm">
+              <label class="block text-xs font-bold uppercase mb-1">Type *</label>
+              <select id="type-select" name="type" required class="zine-select w-full px-3 py-2 text-sm">
                 <option value="femmes">femmes</option>
                 <option value="mascs">mascs</option>
                 <option value="soft masc">soft masc</option>
@@ -486,8 +504,8 @@
               <input id="type-other" type="text" name="typeOther" placeholder="Type custom aesthetic or preference..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Love Language</label>
-              <select id="love-select" name="loveLanguage" class="zine-select w-full px-3 py-2 text-sm">
+              <label class="block text-xs font-bold uppercase mb-1">Love Language *</label>
+              <select id="love-select" name="loveLanguage" required class="zine-select w-full px-3 py-2 text-sm">
                 <option value="quality time">quality time</option>
                 <option value="gift giving">gift giving</option>
                 <option value="physical touch">physical touch</option>
@@ -497,8 +515,8 @@
               <input id="love-other" type="text" name="loveLanguageOther" placeholder="Type other..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">LDR?</label>
-              <select id="ldr-select" name="ldr" class="zine-select w-full px-3 py-2 text-sm">
+              <label class="block text-xs font-bold uppercase mb-1">LDR? *</label>
+              <select id="ldr-select" name="ldr" required class="zine-select w-full px-3 py-2 text-sm">
                 <option value="yay">yay</option>
                 <option value="nay">nay</option>
                 <option value="depends how far away">depends</option>
@@ -510,54 +528,54 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Describe Yourself</label>
-              <textarea name="selfDesc" rows="2" placeholder="Looks + vibe..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+              <label class="block text-xs font-bold uppercase mb-1">Describe Yourself *</label>
+              <textarea name="selfDesc" rows="2" required placeholder="Looks + vibe..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Describe Your Type</label>
-              <textarea name="typeDesc" rows="2" placeholder="What draws you in..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+              <label class="block text-xs font-bold uppercase mb-1">Describe Your Type *</label>
+              <textarea name="typeDesc" rows="2" required placeholder="What draws you in..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Your Red Flags</label>
-              <input type="text" name="redFlags" placeholder="Be honest..." class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">Your Red Flags *</label>
+              <input type="text" name="redFlags" required placeholder="Be honest..." class="zine-input w-full px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Red Flags to Avoid</label>
-              <input type="text" name="avoidRedFlags" placeholder="Dealbreakers..." class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">Red Flags to Avoid *</label>
+              <input type="text" name="avoidRedFlags" required placeholder="Dealbreakers..." class="zine-input w-full px-3 py-2 text-sm" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Hobbies</label>
-              <input type="text" name="hobbies" placeholder="Baking, thrifting..." class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">Hobbies *</label>
+              <input type="text" name="hobbies" required placeholder="Baking, thrifting..." class="zine-input w-full px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Who do you stan?</label>
-              <input type="text" name="stans" placeholder="Artists, bands" class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">Who do you stan? *</label>
+              <input type="text" name="stans" required placeholder="Artists, bands" class="zine-input w-full px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase mb-1">Fav movies / shows?</label>
-              <input type="text" name="favMedia" placeholder="Comfort watches" class="zine-input w-full px-3 py-2 text-sm" />
+              <label class="block text-xs font-bold uppercase mb-1">Fav movies / shows? *</label>
+              <input type="text" name="favMedia" required placeholder="Comfort watches" class="zine-input w-full px-3 py-2 text-sm" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold uppercase mb-1">Ideal First Date</label>
-            <input type="text" name="idealDate" placeholder="Matcha & thrift walk" class="zine-input w-full px-3 py-2 text-sm" />
+            <label class="block text-xs font-bold uppercase mb-1">Ideal First Date *</label>
+            <input type="text" name="idealDate" required placeholder="Matcha & thrift walk" class="zine-input w-full px-3 py-2 text-sm" />
           </div>
 
           <div>
-            <label class="block text-xs font-bold uppercase mb-1">Short Bio / Green Flags</label>
-            <textarea name="bio" rows="2" placeholder="What are you looking for?" class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+            <label class="block text-xs font-bold uppercase mb-1">Short Bio / Green Flags *</label>
+            <textarea name="bio" rows="2" required placeholder="What are you looking for?" class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
           </div>
 
           <div>
-            <label class="block text-xs font-bold uppercase mb-1">Final things to share? (match info)</label>
-            <textarea name="finalNotes" rows="2" placeholder="Anything else Cupid should know..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+            <label class="block text-xs font-bold uppercase mb-1">Final things to share? (match info) *</label>
+            <textarea name="finalNotes" rows="2" required placeholder="Anything else Cupid should know..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
           </div>
 
           <button type="submit" class="zine-btn w-full py-2.5 text-sm font-bold bg-rose-500 text-white">
@@ -576,7 +594,7 @@
               <div class="font-mono-zine text-xs uppercase text-rose-600 font-bold">Waiting for entries</div>
               <h3 class="font-serif-zine text-2xl font-bold">No match yet</h3>
               <p class="text-sm text-[#523f49]">
-                Matches appear once at least 2 entries are in the pool and a candidate clears the 75% compatibility threshold.
+                Matches appear once at least 2 entries are in the pool and a candidate clears the 75% compatibility threshold. You can come back anytime and fill out the form again to check whether there is a match.
               </p>
             </div>
             <div id="pool-match-popup-banner" class="hidden zine-card-soft p-4 bg-rose-100 border-2 border-[#23171d] flex flex-wrap items-center justify-between gap-3 match-card-celebrate">
@@ -619,10 +637,12 @@
             <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Transparency</span>
             <h3 class="font-serif-zine text-xl font-bold">How Automatic Matching Works</h3>
             <ul class="text-xs sm:text-sm text-[#523f49] space-y-1.5 list-disc pl-5">
-              <li>Requires at least <strong>2 entries</strong> in the pool before declaring a match.</li>
-              <li>Mutual <strong>Pool / Orientation</strong> and <strong>Age Bracket of Choice</strong> are checked first.</li>
-              <li>Compatibility weighs <strong>Vibe</strong>, <strong>Love Language</strong>, <strong>LDR</strong>, <strong>City</strong>, and shared keywords in hobbies, crushes, and date ideas.</li>
-              <li>If no pair clears the <strong>75% threshold</strong>, Cupid shows <strong>No match yet</strong> instead of forcing a mismatch.</li>
+              <li>Requires at least <strong>2 non-host entries</strong> in the pool before declaring a match (host accounts are excluded from pool matchmaking).</li>
+              <li><strong>Hard gates:</strong> Mutual <strong>Pool / Orientation</strong> and <strong>Age Bracket of Choice</strong> (plus participant <strong>Age</strong> compatibility) are checked first, and <strong>Red Flags to Avoid</strong> are checked against the other person's <strong>Your Red Flags</strong> and <strong>Describe Yourself</strong>.</li>
+              <li><strong>Identity, Sex, Contact &amp; Work:</strong> Evaluates <strong>Display Name / @</strong>, <strong>Sticker Avatar</strong>, <strong>Sex</strong>, <strong>Twt @</strong>, <strong>Insta @</strong>, <strong>Job Status</strong>, <strong>Job / Industry</strong>, and <strong>City / Area</strong>.</li>
+              <li><strong>Aesthetic &amp; Relationship Style:</strong> Evaluates <strong>Vibe</strong>, <strong>Type</strong>, <strong>Love Language</strong>, and <strong>LDR?</strong>.</li>
+              <li><strong>Descriptions, Interests &amp; Notes:</strong> Compares shared keywords across <strong>Describe Yourself</strong>, <strong>Describe Your Type</strong>, <strong>Hobbies</strong>, <strong>Who do you stan?</strong>, <strong>Fav movies / shows?</strong>, <strong>Ideal First Date</strong>, <strong>Short Bio / Green Flags</strong>, and <strong>Final things to share?</strong>.</li>
+              <li>If no pair clears the <strong>75% threshold</strong>, Cupid shows <strong>No match yet</strong> so you can come back anytime and submit the form again.</li>
               <li>Progress bars and numeric scores stay hidden from the public match card.</li>
             </ul>
           </div>
@@ -678,6 +698,13 @@
                 <option value="Golden Retriever">Golden Retriever</option>
                 <option value="Indie Bookworm">Indie Bookworm</option>
                 <option value="Night Owl DJ">Night Owl DJ</option>
+                <option value="Cozy Café">Cozy Café</option>
+                <option value="Sunlit Clean Girl">Sunlit Clean Girl</option>
+                <option value="Alt Streetwear">Alt Streetwear</option>
+                <option value="Hopeless Romantic">Hopeless Romantic</option>
+                <option value="Lowkey Gamer">Lowkey Gamer</option>
+                <option value="Film & Vinyl">Film &amp; Vinyl</option>
+                <option value="Gym & Matcha">Gym &amp; Matcha</option>
               </select>
             </div>
           </div>
@@ -1096,9 +1123,6 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <button id="btn-host-seed-demo" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-100">🌱 Seed Demo Profiles</button>
-          <button id="btn-host-export-all" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-sky-100">📦 Backup JSON</button>
-          <button id="btn-host-clear-matches" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200">💞 Clear Matches</button>
-          <button id="btn-host-clear-all" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-100">🗑 Clear All Local Data</button>
         </div>
 
         <!-- Host Overview KPI Strip -->
@@ -1542,6 +1566,7 @@
           id: src.id || idKey || ("p_" + (handleKey || "anon")),
           avatar: pick("avatar", "sticker", "emoji") || "🧸",
           handle: pick("handle", "display_name", "name", "twt", "twitter") || "Participant",
+          sex: pick("sex", "sexOther", "sex_other"),
           vibe: pick("vibe", "aesthetic_vibe", "mood"),
           age: pick("age", "age_years", "user_age"),
           location: pick("location", "city", "area"),
@@ -1583,6 +1608,7 @@
         return [
           `Sticker Avatar: ${orEmpty(p.avatar)}`,
           `Display Name / @: ${orEmpty(p.handle)}`,
+          `Sex: ${orEmpty(p.sex)}`,
           `Vibe: ${orEmpty(p.vibe)}`,
           `Pool / Orientation: ${orEmpty(p.orientation)}`,
           `Age Bracket of Choice: ${orEmpty(p.ageBracket)}`,
@@ -1651,6 +1677,7 @@
         isReference: true,
         avatar: "📚",
         handle: "@lsyxdtny",
+        sex: "Female",
         twt: "@lsyxdtny",
         insta: "lesyeuxdetiny",
         age: 25,
@@ -1812,7 +1839,12 @@
         const sel = document.getElementById(selectId);
         const inp = document.getElementById(inputId);
         if (!sel || !inp) return;
-        const sync = () => inp.classList.toggle("hidden", sel.value !== "Other");
+        const sync = () => {
+          const isOther = sel.value === "Other";
+          inp.classList.toggle("hidden", !isOther);
+          inp.required = isOther;
+          if (!isOther) inp.value = "";
+        };
         sel.addEventListener("change", sync);
         sync();
       }
@@ -1829,43 +1861,97 @@
         if (!a || !b || a.id === b.id) return 0;
         if (isHostProfile(a) || isHostProfile(b)) return 0;
 
-        const oriA = (a.orientation || "").toLowerCase();
-        const oriB = (b.orientation || "").toLowerCase();
+        const pA = normalizeProfile(a);
+        const pB = normalizeProfile(b);
+
+        const oriA = (pA.orientation || "").toLowerCase();
+        const oriB = (pB.orientation || "").toLowerCase();
         const aIsOpen = oriA.includes("open") || oriA.includes("bi") || oriA.includes("pan") || oriA.includes("queer");
         const bIsOpen = oriB.includes("open") || oriB.includes("bi") || oriB.includes("pan") || oriB.includes("queer");
         const oriMatch = oriA === oriB || aIsOpen || bIsOpen;
         if (!oriMatch) return 0;
 
-        const brA = (a.ageBracket || "").toLowerCase();
-        const brB = (b.ageBracket || "").toLowerCase();
+        const brA = (pA.ageBracket || "").toLowerCase();
+        const brB = (pB.ageBracket || "").toLowerCase();
         const bracketMatch = brA === brB || brA === "any" || brB === "any";
         if (!bracketMatch) return 0;
 
-        let score = 42;
-        if (a.vibe && b.vibe && a.vibe === b.vibe) score += 16;
-        if (a.loveLanguage && b.loveLanguage && a.loveLanguage === b.loveLanguage) score += 10;
-        if (a.ldr && b.ldr && a.ldr === b.ldr) score += 8;
-        if (a.location && b.location && a.location.trim().toLowerCase() === b.location.trim().toLowerCase()) score += 10;
+        const inBracket = (ageVal, bracketVal) => {
+          const age = Number(ageVal);
+          const br = String(bracketVal || "").toLowerCase().trim();
+          if (!age || !br || br === "any" || br === "other") return true;
+          const rangeMatch = br.match(/(\d+)\s*[–-]\s*(\d+)/);
+          if (rangeMatch) {
+            const min = Number(rangeMatch[1]);
+            const max = Number(rangeMatch[2]);
+            return age >= min && age <= max;
+          }
+          const plusMatch = br.match(/(\d+)\s*\+/);
+          if (plusMatch) {
+            return age >= Number(plusMatch[1]);
+          }
+          return true;
+        };
+        if (!inBracket(pA.age, pB.ageBracket) || !inBracket(pB.age, pA.ageBracket)) return 0;
 
+        // Check if either participant's "Red Flags to Avoid" conflicts with the other's red flags/self-description
+        const avoidTokensA = new Set(tokens(pA.avoidRedFlags));
+        const avoidTokensB = new Set(tokens(pB.avoidRedFlags));
+        const bFlagTokens = new Set([...tokens(pB.redFlags), ...tokens(pB.selfDesc)]);
+        const aFlagTokens = new Set([...tokens(pA.redFlags), ...tokens(pA.selfDesc)]);
+        let flagConflicts = 0;
+        avoidTokensA.forEach((t) => { if (bFlagTokens.has(t)) flagConflicts++; });
+        avoidTokensB.forEach((t) => { if (aFlagTokens.has(t)) flagConflicts++; });
+        if (flagConflicts >= 2) return 0;
+
+        // Base score reflects passed hard gates (orientation, age bracket, age range, red-flag gate)
+        let score = 26;
+
+        // Aesthetic & relationship style (up to 32 pts)
+        if (pA.vibe && pB.vibe && pA.vibe === pB.vibe) score += 12;
+        if (pA.type && pB.type && pA.type.trim().toLowerCase() === pB.type.trim().toLowerCase()) score += 8;
+        if (pA.loveLanguage && pB.loveLanguage && pA.loveLanguage === pB.loveLanguage) score += 7;
+        if (pA.ldr && pB.ldr && pA.ldr === pB.ldr) score += 5;
+
+        // Sex, location, work & contact alignment (up to 22 pts)
+        if (pA.sex && pB.sex && pA.sex.trim().toLowerCase() === pB.sex.trim().toLowerCase()) score += 3;
+        if (pA.location && pB.location && pA.location.trim().toLowerCase() === pB.location.trim().toLowerCase()) score += 8;
+        if (pA.workStatus && pB.workStatus && pA.workStatus === pB.workStatus) score += 4;
+        if (pA.jobTitle && pB.jobTitle && pA.jobTitle.trim().toLowerCase() === pB.jobTitle.trim().toLowerCase()) score += 3;
+        if (pA.avatar && pB.avatar && pA.avatar === pB.avatar) score += 1;
+        if (pA.handle && pB.handle && pA.handle.trim().toLowerCase() === pB.handle.trim().toLowerCase()) score += 1;
+        if (pA.twt && pB.twt && pA.twt.trim().toLowerCase() === pB.twt.trim().toLowerCase()) score += 1;
+        if (pA.insta && pB.insta && pA.insta.trim().toLowerCase() === pB.insta.trim().toLowerCase()) score += 1;
+
+        // Keyword overlap across descriptions, hobbies, stans, media, ideal date, bio & final notes (up to 20 pts)
         const setA = new Set([
-          ...tokens(a.hobbies),
-          ...tokens(a.stans),
-          ...tokens(a.favMedia),
-          ...tokens(a.idealDate),
-          ...tokens(a.bio)
+          ...tokens(pA.selfDesc),
+          ...tokens(pA.typeDesc),
+          ...tokens(pA.redFlags),
+          ...tokens(pA.hobbies),
+          ...tokens(pA.stans),
+          ...tokens(pA.favMedia),
+          ...tokens(pA.idealDate),
+          ...tokens(pA.bio),
+          ...tokens(pA.finalNotes)
         ]);
         const setB = new Set([
-          ...tokens(b.hobbies),
-          ...tokens(b.stans),
-          ...tokens(b.favMedia),
-          ...tokens(b.idealDate),
-          ...tokens(b.bio)
+          ...tokens(pB.selfDesc),
+          ...tokens(pB.typeDesc),
+          ...tokens(pB.redFlags),
+          ...tokens(pB.hobbies),
+          ...tokens(pB.stans),
+          ...tokens(pB.favMedia),
+          ...tokens(pB.idealDate),
+          ...tokens(pB.bio),
+          ...tokens(pB.finalNotes)
         ]);
         let overlap = 0;
         setA.forEach((t) => { if (setB.has(t)) overlap++; });
-        score += Math.min(18, overlap * 6);
+        score += Math.min(20, overlap * 4);
+        score -= Math.min(12, flagConflicts * 6);
 
-        return Math.min(100, score);
+        return Math.max(0, Math.min(100, score));
       }
 
       function isHostProfile(profile) {
@@ -2010,7 +2096,7 @@
             <div class="font-mono-zine text-xs uppercase text-rose-600 font-bold">Waiting for entries</div>
             <h3 class="font-serif-zine text-2xl font-bold">No match yet</h3>
             <p class="text-sm text-[#523f49]">
-              Matches appear once at least 2 entries are in the pool and a candidate clears the 75% compatibility threshold.
+              Matches appear once at least 2 entries are in the pool and a candidate clears the 75% compatibility threshold. You can come back anytime and fill out the form again to check whether there is a match.
             </p>
           `;
           return;
@@ -2061,44 +2147,78 @@
           const fd = new FormData(form);
           const handle = String(fd.get("handle") || "").trim();
           const twt = String(fd.get("twt") || "").trim();
+          const insta = String(fd.get("insta") || "").trim();
           const age = Number(fd.get("age"));
-          if (!handle || !twt || !age || age < 18) {
+          if (!handle || !twt || !insta || !age || age < 18) {
             showToast("Please fill out required fields (age 18+).");
             return;
           }
 
           const pickValue = (mainKey, otherKey) => {
             const v = String(fd.get(mainKey) || "").trim();
-            if (v === "Other") return String(fd.get(otherKey) || "Other").trim() || "Other";
+            if (v === "Other") return String(fd.get(otherKey) || "").trim();
             return v;
           };
+
+          const sex = pickValue("sex", "sexOther");
+          const orientation = pickValue("orientation", "orientationOther");
+          const ageBracket = pickValue("ageBracket", "ageBracketOther");
+          const type = pickValue("type", "typeOther");
+          const loveLanguage = pickValue("loveLanguage", "loveLanguageOther");
+          const ldr = pickValue("ldr", "ldrOther");
+          const vibe = String(fd.get("vibe") || "").trim();
+          const workStatus = String(fd.get("workStatus") || "").trim();
+          const jobTitle = String(fd.get("jobTitle") || "").trim();
+          const location = String(fd.get("location") || "").trim();
+          const selfDesc = String(fd.get("selfDesc") || "").trim();
+          const typeDesc = String(fd.get("typeDesc") || "").trim();
+          const redFlags = String(fd.get("redFlags") || "").trim();
+          const avoidRedFlags = String(fd.get("avoidRedFlags") || "").trim();
+          const hobbies = String(fd.get("hobbies") || "").trim();
+          const stans = String(fd.get("stans") || "").trim();
+          const favMedia = String(fd.get("favMedia") || "").trim();
+          const idealDate = String(fd.get("idealDate") || "").trim();
+          const bio = String(fd.get("bio") || "").trim();
+          const finalNotes = String(fd.get("finalNotes") || "").trim();
+
+          const requiredValues = [
+            handle, sex, vibe, orientation, ageBracket, twt, insta,
+            workStatus, jobTitle, location, type, loveLanguage, ldr,
+            selfDesc, typeDesc, redFlags, avoidRedFlags, hobbies,
+            stans, favMedia, idealDate, bio, finalNotes
+          ];
+          if (requiredValues.some((val) => !val)) {
+            showToast("Please complete every question in the pool form before submitting.");
+            return;
+          }
 
           const profile = {
             id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
             avatar: String(fd.get("avatar") || "🧸"),
             handle,
-            vibe: String(fd.get("vibe") || "Soft Cottagecore"),
-            orientation: pickValue("orientation", "orientationOther"),
-            ageBracket: pickValue("ageBracket", "ageBracketOther"),
+            sex,
+            vibe,
+            orientation,
+            ageBracket,
             twt,
             age,
-            insta: String(fd.get("insta") || "").trim(),
-            workStatus: String(fd.get("workStatus") || ""),
-            jobTitle: String(fd.get("jobTitle") || "").trim(),
-            location: String(fd.get("location") || "").trim(),
-            type: pickValue("type", "typeOther"),
-            loveLanguage: pickValue("loveLanguage", "loveLanguageOther"),
-            ldr: pickValue("ldr", "ldrOther"),
-            selfDesc: String(fd.get("selfDesc") || "").trim(),
-            typeDesc: String(fd.get("typeDesc") || "").trim(),
-            redFlags: String(fd.get("redFlags") || "").trim(),
-            avoidRedFlags: String(fd.get("avoidRedFlags") || "").trim(),
-            hobbies: String(fd.get("hobbies") || "").trim(),
-            stans: String(fd.get("stans") || "").trim(),
-            favMedia: String(fd.get("favMedia") || "").trim(),
-            idealDate: String(fd.get("idealDate") || "").trim(),
-            bio: String(fd.get("bio") || "").trim(),
-            finalNotes: String(fd.get("finalNotes") || "").trim(),
+            insta,
+            workStatus,
+            jobTitle,
+            location,
+            type,
+            loveLanguage,
+            ldr,
+            selfDesc,
+            typeDesc,
+            redFlags,
+            avoidRedFlags,
+            hobbies,
+            stans,
+            favMedia,
+            idealDate,
+            bio,
+            finalNotes,
             createdAt: new Date().toISOString()
           };
 
@@ -2117,7 +2237,7 @@
           form.reset();
           const preview = document.getElementById("avatar-selected-preview");
           if (preview) preview.textContent = "🧸";
-          ["orientation-other", "bracket-other", "type-other", "love-other", "ldr-other"].forEach((id) => {
+          ["sex-other", "orientation-other", "bracket-other", "type-other", "love-other", "ldr-other"].forEach((id) => {
             document.getElementById(id)?.classList.add("hidden");
           });
 
@@ -2773,7 +2893,7 @@
         const filtered = normalizedProfiles.filter((p) => {
           const matchVibe = vibe === "All" || p.vibe === vibe;
           const hay = [
-            p.handle, p.twt, p.insta, p.bio, p.location, p.hobbies, p.stans,
+            p.handle, p.sex, p.twt, p.insta, p.bio, p.location, p.hobbies, p.stans,
             p.favMedia, p.celebCrushes, p.resembles, p.idealDate, p.selfDesc,
             p.typeDesc, p.redFlags, p.avoidRedFlags, p.finalNotes, p.orientation,
             p.ageBracket, p.workStatus, p.jobTitle, p.type, p.loveLanguage, p.ldr
@@ -2807,6 +2927,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${fieldCell("Sex", p.sex)}
                   ${fieldCell("Pool / Orientation", p.orientation)}
                   ${fieldCell("Age Bracket of Choice", p.ageBracket)}
                   ${fieldCell("Age", p.age)}
@@ -2853,6 +2974,7 @@
           if (!p || !modal || !modalTitle || !modalBody) return;
           modalTitle.textContent = `${p.avatar || "🧸"} ${p.handle}`;
           const pairs = [
+            ["Sex", p.sex],
             ["Pool / Orientation", p.orientation],
             ["Age Bracket of Choice", p.ageBracket],
             ["Age", p.age],
@@ -2972,6 +3094,7 @@
               ` : ""}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${cell("Sex", p.sex)}
               ${cell("Pool / Orientation", p.orientation)}
               ${cell("Age Bracket", p.ageBracket)}
               ${cell("Age", p.age)}
@@ -3059,7 +3182,7 @@
                     ${escapeHTML(p.avatar || "📚")} ${escapeHTML(p.handle)} (${escapeHTML(p.age || "—")})
                   </div>
                   <div class="text-xs text-[#523f49]">
-                    ${escapeHTML(p.vibe || "—")} • ${escapeHTML(p.jobTitle || p.workStatus || "—")}
+                    Sex: ${escapeHTML(p.sex || "Female")} • ${escapeHTML(p.vibe || "—")} • ${escapeHTML(p.jobTitle || p.workStatus || "—")}
                   </div>
                 </div>
                 <button type="button" data-set-match="${escapeHTML(p.id)}" class="host-set-match zine-btn px-3 py-1.5 text-xs font-bold bg-rose-500 text-white shrink-0">
@@ -3195,6 +3318,7 @@
                   </div>
                 </summary>
                 <div class="mt-3 pt-2.5 border-t border-dashed border-[#23171d]/20 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#523f49]">
+                  <div><strong class="text-[#23171d]">Sex:</strong> ${renderFieldValue(p.sex)}</div>
                   <div><strong class="text-[#23171d]">Pool / Orientation:</strong> ${renderFieldValue(p.orientation)}</div>
                   <div><strong class="text-[#23171d]">Age Bracket:</strong> ${renderFieldValue(p.ageBracket)}</div>
                   <div><strong class="text-[#23171d]">Age:</strong> ${renderFieldValue(p.age)}</div>
@@ -3648,6 +3772,7 @@
       initAudioUnlock();
       initGreeting();
       initAvatarPicker();
+      wireOtherToggle("sex-select", "sex-other");
       wireOtherToggle("orientation-select", "orientation-other");
       wireOtherToggle("bracket-select", "bracket-other");
       wireOtherToggle("type-select", "type-other");
