@@ -260,12 +260,67 @@
     </div>
   </div>
 
+  <!-- Full Poll Answers Modal (Pool & Share) -->
+  <div id="poll-full-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#23171d]/75 backdrop-blur-sm">
+    <div class="zine-card max-w-2xl w-full max-h-[88vh] flex flex-col p-5 sm:p-6 space-y-4 relative overflow-hidden">
+      <div class="flex items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-3 shrink-0">
+        <div>
+          <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Full Poll Answers</span>
+          <h3 id="poll-modal-title" class="font-serif-zine text-2xl font-bold">Participant</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-poll-modal-copy" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-100">📋 Copy Answers</button>
+          <button id="btn-close-poll-modal" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white">✕ Close</button>
+        </div>
+      </div>
+      <div id="poll-modal-body" class="overflow-y-auto pr-1 space-y-3 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Match Pop-Up Modal (Pool Tab) -->
+  <div id="match-popup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#23171d]/75 backdrop-blur-sm">
+    <div class="zine-card match-card-celebrate max-w-md w-full p-6 sm:p-7 text-center space-y-4 relative">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 border-2 border-[#23171d] font-mono-zine text-xs font-bold text-rose-700">
+        <span>💘</span>
+        <span>IT'S A MATCH!</span>
+        <span>✨</span>
+      </div>
+      <h3 class="font-serif-zine text-2xl sm:text-3xl font-bold">You got matched!</h3>
+      <div id="match-popup-usernames" class="flex flex-wrap items-center justify-center gap-2 text-2xl font-serif-zine font-bold text-rose-600">
+        <span>🧸 @user1</span>
+        <span class="text-[#23171d]">×</span>
+        <span>🍓 @user2</span>
+      </div>
+      <p id="match-popup-meta" class="text-xs sm:text-sm text-[#523f49]"></p>
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+        <button id="btn-match-popup-view-matches" type="button" class="zine-btn px-4 py-2 text-xs font-bold bg-amber-200 text-[#23171d]">
+          💞 View Matches
+        </button>
+        <button id="btn-close-match-popup" type="button" class="zine-btn px-4 py-2 text-xs font-bold bg-rose-500 text-white">
+          Awesome!
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-30 bg-[#fff7f8]/95 backdrop-blur border-b-2 border-[#23171d]">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-rose-500 text-white border-2 border-[#23171d] shadow-[3px_3px_0_#23171d] flex items-center justify-center text-xl">
-          💘
+        <div class="w-10 h-10 rounded-xl bg-rose-500 text-white border-2 border-[#23171d] shadow-[3px_3px_0_#23171d] flex items-center justify-center">
+          <svg viewBox="0 0 11 10" class="w-6 h-6" shape-rendering="crispEdges" aria-hidden="true">
+            <!-- Pixel heart silhouette -->
+            <rect x="1" y="1" width="3" height="1" fill="currentColor" />
+            <rect x="7" y="1" width="3" height="1" fill="currentColor" />
+            <rect x="0" y="2" width="11" height="2" fill="currentColor" />
+            <rect x="1" y="4" width="9" height="2" fill="currentColor" />
+            <rect x="2" y="6" width="7" height="1" fill="currentColor" />
+            <rect x="3" y="7" width="5" height="1" fill="currentColor" />
+            <rect x="4" y="8" width="3" height="1" fill="currentColor" />
+            <rect x="5" y="9" width="1" height="1" fill="currentColor" />
+            <!-- Soft pixel shine -->
+            <rect x="2" y="2" width="1" height="1" fill="#ffe4e6" />
+          </svg>
         </div>
         <div>
           <h1 class="font-serif-zine text-xl sm:text-2xl font-bold leading-none">CupidBoard</h1>
@@ -524,6 +579,16 @@
                 Matches appear once at least 2 entries are in the pool and a candidate clears the 75% compatibility threshold.
               </p>
             </div>
+            <div id="pool-match-popup-banner" class="hidden zine-card-soft p-4 bg-rose-100 border-2 border-[#23171d] flex flex-wrap items-center justify-between gap-3 match-card-celebrate">
+              <div class="space-y-0.5">
+                <div class="font-mono-zine text-[10px] uppercase font-bold text-rose-700">🎉 Match Pop-Up • Pool</div>
+                <div id="pool-match-popup-text" class="font-serif-zine text-lg sm:text-xl font-bold text-[#23171d]"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-pool-popup-open-modal" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white">👀 Pop-Up</button>
+                <button id="btn-pool-popup-dismiss" type="button" class="zine-btn px-2.5 py-1.5 text-xs font-bold bg-[#23171d] text-white">✕</button>
+              </div>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <button id="btn-find-match" type="button" class="zine-btn px-4 py-2 text-xs font-bold bg-amber-200 text-[#23171d]">
                 🔎 Find Best Match from Pool
@@ -599,10 +664,7 @@
           </span>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-board-export-json" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-100">⬇ Export JSON</button>
-            <button id="btn-board-export-csv" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-100">⬇ Export CSV</button>
-          </div>
+          <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Host-Only Pool Roster</span>
           <button id="btn-board-lock-tab" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-[#23171d] text-white">🔒 Lock Pool &amp; Share</button>
         </div>
         <div class="zine-card p-5 sm:p-6 space-y-4">
@@ -1176,7 +1238,8 @@
         musicEnabled: "cupidboard_music_v1",
         customQr: "cupidboard_custom_qr_v1",
         qrBlocklist: "cupidboard_qr_blocklist_v1",
-        latestMatchId: "cupidboard_latest_match_id_v1"
+        latestMatchId: "cupidboard_latest_match_id_v1",
+        profileDetails: "cupidboard_profile_details_v1"
       };
 
       // Web Audio chime synthesizer & soft lo-fi ambient loop
@@ -1404,18 +1467,148 @@
           .replace(/'/g, "&#39;");
       }
 
-      // Toast notification (replaces alert/confirm)
+      // Non-intrusive toast notification helper (replaces alert/confirm)
       function showToast(message) {
         const container = document.getElementById("toast-container");
         if (!container) return;
         const el = document.createElement("div");
         el.className = "zine-card-soft px-4 py-2.5 text-xs font-mono-zine font-bold text-[#23171d] bg-white shadow-[3px_3px_0_#23171d] transition-opacity duration-300";
-        el.textContent = message;
+        el.textContent = String(message ?? "");
         container.appendChild(el);
         setTimeout(() => {
           el.style.opacity = "0";
           setTimeout(() => el.remove(), 320);
         }, 2400);
+      }
+
+      // Normalize and recover every participant field across aliases, cloud rows, and backup maps
+      function hasMeaningfulValue(v) {
+        if (v === null || v === undefined) return false;
+        const s = String(v).trim();
+        return s !== "" && s !== "—" && s !== "-";
+      }
+
+      function firstNonEmpty(candidates) {
+        for (const v of candidates) {
+          if (hasMeaningfulValue(v)) return String(v).trim();
+        }
+        return "";
+      }
+
+      function readProfileDetailsBackup() {
+        const raw = safeReadJSON(STORAGE_KEYS.profileDetails, {});
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
+        return {};
+      }
+
+      function writeProfileDetailsBackup(profile) {
+        if (!profile || typeof profile !== "object") return;
+        const map = readProfileDetailsBackup();
+        const snapshot = { ...profile };
+        if (profile.id) map[`id:${String(profile.id).toLowerCase()}`] = snapshot;
+        if (profile.handle) map[`handle:${String(profile.handle).trim().toLowerCase()}`] = snapshot;
+        if (profile.twt) map[`twt:${String(profile.twt).trim().toLowerCase()}`] = snapshot;
+        safeWriteJSON(STORAGE_KEYS.profileDetails, map);
+      }
+
+      function normalizeProfile(raw) {
+        const p = raw && typeof raw === "object" ? raw : {};
+        const backupMap = readProfileDetailsBackup();
+        const handleKey = String(p.handle || p.display_name || p.name || "").trim().toLowerCase();
+        const twtKey = String(p.twt || p.twitter || p.twt_handle || "").trim().toLowerCase();
+        const idKey = String(p.id || p.profile_id || "").trim().toLowerCase();
+        const backup =
+          (idKey && backupMap[`id:${idKey}`]) ||
+          (handleKey && backupMap[`handle:${handleKey}`]) ||
+          (twtKey && backupMap[`twt:${twtKey}`]) ||
+          {};
+
+        const src = { ...backup, ...p };
+        const extra = (src.answers && typeof src.answers === "object" ? src.answers : {}) ||
+          (src.details && typeof src.details === "object" ? src.details : {}) ||
+          (src.payload && typeof src.payload === "object" ? src.payload : {}) ||
+          {};
+
+        const pick = (...keys) => {
+          const vals = [];
+          for (const k of keys) {
+            vals.push(p[k], backup[k], extra[k]);
+          }
+          return firstNonEmpty(vals);
+        };
+
+        return {
+          ...src,
+          id: src.id || idKey || ("p_" + (handleKey || "anon")),
+          avatar: pick("avatar", "sticker", "emoji") || "🧸",
+          handle: pick("handle", "display_name", "name", "twt", "twitter") || "Participant",
+          vibe: pick("vibe", "aesthetic_vibe", "mood"),
+          age: pick("age", "age_years", "user_age"),
+          location: pick("location", "city", "area"),
+          orientation: pick("orientation", "pool", "orientation_other", "orientationOther"),
+          ageBracket: pick("ageBracket", "age_bracket", "ageBracketOther", "age_bracket_other"),
+          twt: pick("twt", "twitter", "twt_handle"),
+          insta: pick("insta", "instagram", "ig", "insta_handle"),
+          workStatus: pick("workStatus", "work_status", "job_status"),
+          jobTitle: pick("jobTitle", "job_title", "industry"),
+          type: pick("type", "aesthetic", "typeOther", "type_other"),
+          loveLanguage: pick("loveLanguage", "love_language", "loveLanguageOther", "love_language_other"),
+          ldr: pick("ldr", "ldrOther", "ldr_other"),
+          idealDate: pick("idealDate", "ideal_date", "first_date"),
+          selfDesc: pick("selfDesc", "self_desc", "describe_yourself"),
+          typeDesc: pick("typeDesc", "type_desc", "describe_type"),
+          redFlags: pick("redFlags", "red_flags"),
+          avoidRedFlags: pick("avoidRedFlags", "avoid_red_flags", "red_flags_avoid"),
+          hobbies: pick("hobbies", "hobby"),
+          stans: pick("stans", "fandoms"),
+          favMedia: pick("favMedia", "fav_media", "movies_shows"),
+          celebCrushes: pick("celebCrushes", "celeb_crushes"),
+          resembles: pick("resembles", "looks_like"),
+          bio: pick("bio", "green_flags"),
+          finalNotes: pick("finalNotes", "final_notes", "match_info"),
+          createdAt: pick("createdAt", "created_at", "submitted_at")
+        };
+      }
+
+      function renderFieldValue(value) {
+        if (!hasMeaningfulValue(value)) {
+          return '<span class="italic text-[#8c7580]">Not provided</span>';
+        }
+        return escapeHTML(String(value).trim());
+      }
+
+      function buildFullAnswersText(rawProfile) {
+        const p = normalizeProfile(rawProfile);
+        const orEmpty = (v) => (hasMeaningfulValue(v) ? String(v).trim() : "Not provided");
+        return [
+          `Sticker Avatar: ${orEmpty(p.avatar)}`,
+          `Display Name / @: ${orEmpty(p.handle)}`,
+          `Vibe: ${orEmpty(p.vibe)}`,
+          `Pool / Orientation: ${orEmpty(p.orientation)}`,
+          `Age Bracket of Choice: ${orEmpty(p.ageBracket)}`,
+          `Age: ${orEmpty(p.age)}`,
+          `City / Area: ${orEmpty(p.location)}`,
+          `Twt @: ${orEmpty(p.twt)}`,
+          `Insta @: ${orEmpty(p.insta)}`,
+          `Job Status: ${orEmpty(p.workStatus)}`,
+          `Job / Industry: ${orEmpty(p.jobTitle)}`,
+          `Type: ${orEmpty(p.type)}`,
+          `Love Language: ${orEmpty(p.loveLanguage)}`,
+          `LDR?: ${orEmpty(p.ldr)}`,
+          `Ideal First Date: ${orEmpty(p.idealDate)}`,
+          `Describe Yourself: ${orEmpty(p.selfDesc)}`,
+          `Describe Your Type: ${orEmpty(p.typeDesc)}`,
+          `Red Flags: ${orEmpty(p.redFlags)}`,
+          `Red Flags to Avoid: ${orEmpty(p.avoidRedFlags)}`,
+          `Hobbies: ${orEmpty(p.hobbies)}`,
+          `Who Do You Stan?: ${orEmpty(p.stans)}`,
+          `Fav Movies / Shows: ${orEmpty(p.favMedia)}`,
+          `Celeb Crushes: ${orEmpty(p.celebCrushes)}`,
+          `Resembles: ${orEmpty(p.resembles)}`,
+          `Short Bio / Green Flags: ${orEmpty(p.bio)}`,
+          `Final Notes: ${orEmpty(p.finalNotes)}`,
+          `Submitted: ${p.createdAt ? new Date(p.createdAt).toLocaleString() : "Not provided"}`
+        ].join("\n");
       }
 
       // Clipboard helper with iframe-safe fallback
@@ -1634,6 +1827,7 @@
 
       function computeCompatibility(a, b) {
         if (!a || !b || a.id === b.id) return 0;
+        if (isHostProfile(a) || isHostProfile(b)) return 0;
 
         const oriA = (a.orientation || "").toLowerCase();
         const oriB = (b.orientation || "").toLowerCase();
@@ -1674,14 +1868,38 @@
         return Math.min(100, score);
       }
 
+      function isHostProfile(profile) {
+        if (!profile) return false;
+        if (profile.isReference || String(profile.id || "").toLowerCase().startsWith("ref_")) return true;
+        const hostHandle = String(state.hostCard?.handle || "@lsyxdtny").trim().toLowerCase();
+        const candidates = [profile.handle, profile.twt, profile.insta]
+          .map((v) => String(v || "").trim().toLowerCase())
+          .filter(Boolean);
+        return candidates.some((c) => c === "@lsyxdtny" || c === "lsyxdtny" || (hostHandle && c === hostHandle));
+      }
+
+      function isHostMatchRecord(m) {
+        if (!m) return false;
+        const hostHandle = String(state.hostCard?.handle || "@lsyxdtny").trim().toLowerCase();
+        const handles = [m.aHandle, m.bHandle].map((v) => String(v || "").trim().toLowerCase());
+        return handles.some(
+          (h) => h === "@lsyxdtny" || h === "lsyxdtny" || (hostHandle && h === hostHandle)
+        );
+      }
+
+      function getPoolMatchCandidates(profiles) {
+        return (Array.isArray(profiles) ? profiles : []).filter((p) => !isHostProfile(p));
+      }
+
       function findBestPair(profiles) {
-        if (!Array.isArray(profiles) || profiles.length < 2) return null;
+        const pool = getPoolMatchCandidates(profiles);
+        if (pool.length < 2) return null;
         let best = null;
-        for (let i = 0; i < profiles.length; i++) {
-          for (let j = i + 1; j < profiles.length; j++) {
-            const score = computeCompatibility(profiles[i], profiles[j]);
+        for (let i = 0; i < pool.length; i++) {
+          for (let j = i + 1; j < pool.length; j++) {
+            const score = computeCompatibility(pool[i], pool[j]);
             if (score >= 75 && (!best || score > best.score)) {
-              best = { a: profiles[i], b: profiles[j], score };
+              best = { a: pool[i], b: pool[j], score };
             }
           }
         }
@@ -1726,10 +1944,63 @@
         return matchObj;
       }
 
+      function openMatchPopup(pair) {
+        if (!pair) return;
+        const modal = document.getElementById("match-popup-modal");
+        const usernamesEl = document.getElementById("match-popup-usernames");
+        const metaEl = document.getElementById("match-popup-meta");
+        const banner = document.getElementById("pool-match-popup-banner");
+        const bannerText = document.getElementById("pool-match-popup-text");
+        const dateIdea = pair.a.idealDate || pair.b.idealDate || "Coffee & a walk";
+
+        if (usernamesEl) {
+          usernamesEl.innerHTML = `
+            <span>${escapeHTML(pair.a.avatar || "🧸")} ${escapeHTML(pair.a.handle)}</span>
+            <span class="text-[#23171d]">×</span>
+            <span>${escapeHTML(pair.b.avatar || "🍓")} ${escapeHTML(pair.b.handle)}</span>
+          `;
+        }
+        if (metaEl) {
+          metaEl.textContent = `${pair.a.vibe || "Mutual vibe"} • 🗓️ Ideal first date: ${dateIdea}`;
+        }
+        if (banner && bannerText) {
+          bannerText.textContent = `${pair.a.avatar || "🧸"} ${pair.a.handle} × ${pair.b.avatar || "🍓"} ${pair.b.handle}`;
+          banner.classList.remove("hidden");
+        }
+        if (modal) modal.classList.remove("hidden");
+      }
+
+      function initMatchPopup() {
+        const modal = document.getElementById("match-popup-modal");
+        const closeBtn = document.getElementById("btn-close-match-popup");
+        const viewMatchesBtn = document.getElementById("btn-match-popup-view-matches");
+        const dismissBannerBtn = document.getElementById("btn-pool-popup-dismiss");
+        const openBannerModalBtn = document.getElementById("btn-pool-popup-open-modal");
+        const banner = document.getElementById("pool-match-popup-banner");
+
+        closeBtn?.addEventListener("click", () => modal?.classList.add("hidden"));
+        dismissBannerBtn?.addEventListener("click", () => banner?.classList.add("hidden"));
+        openBannerModalBtn?.addEventListener("click", () => {
+          const best = findBestPair(state.profiles);
+          if (best) openMatchPopup(best);
+        });
+        viewMatchesBtn?.addEventListener("click", () => {
+          modal?.classList.add("hidden");
+          setMode("matches");
+        });
+        modal?.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.add("hidden");
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") modal?.classList.add("hidden");
+        });
+      }
+
       function renderAutoMatchCard(pair, celebrate) {
         const card = document.getElementById("auto-match-card");
         const hint = document.getElementById("pool-count-hint");
-        if (hint) hint.textContent = `${state.profiles.length} ${state.profiles.length === 1 ? "entry" : "entries"} in pool`;
+        const poolCount = getPoolMatchCandidates(state.profiles).length;
+        if (hint) hint.textContent = `${poolCount} ${poolCount === 1 ? "entry" : "entries"} in pool`;
         if (!card) return;
 
         card.classList.remove("match-card-celebrate");
@@ -1776,6 +2047,7 @@
             card.appendChild(p);
           }
           playChime("match");
+          openMatchPopup(pair);
         }
       }
 
@@ -1832,6 +2104,7 @@
 
           state.profiles.unshift(profile);
           safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+          writeProfileDetailsBackup(profile);
 
           const cloud = window.__CUPID_CLOUD__;
           if (cloud?.savePublicProfile) {
@@ -1914,8 +2187,9 @@
         const allList = document.getElementById("all-matches-list");
         const recentList = document.getElementById("recent-matches-list");
 
-        if (totalEl) totalEl.textContent = String(state.matches.length);
-        const latestTen = state.matches.slice(0, 10);
+        const poolMatches = state.matches.filter((m) => !isHostMatchRecord(m));
+        if (totalEl) totalEl.textContent = String(poolMatches.length);
+        const latestTen = poolMatches.slice(0, 10);
         const filteredRecent = recentMatchesQuery
           ? latestTen.filter((m) => {
               const hay = [
@@ -1953,8 +2227,8 @@
         };
 
         if (allList) {
-          allList.innerHTML = state.matches.length
-            ? state.matches.map(renderItem).join("")
+          allList.innerHTML = poolMatches.length
+            ? poolMatches.map(renderItem).join("")
             : '<p class="text-xs text-[#6c5560]">No matches recorded yet.</p>';
         }
         if (recentList) {
@@ -2495,9 +2769,15 @@
         const q = (document.getElementById("board-search")?.value || "").trim().toLowerCase();
         const vibe = document.getElementById("board-vibe-filter")?.value || "All";
 
-        const filtered = state.profiles.filter((p) => {
+        const normalizedProfiles = state.profiles.map(normalizeProfile);
+        const filtered = normalizedProfiles.filter((p) => {
           const matchVibe = vibe === "All" || p.vibe === vibe;
-          const hay = `${p.handle} ${p.bio} ${p.location} ${p.hobbies}`.toLowerCase();
+          const hay = [
+            p.handle, p.twt, p.insta, p.bio, p.location, p.hobbies, p.stans,
+            p.favMedia, p.celebCrushes, p.resembles, p.idealDate, p.selfDesc,
+            p.typeDesc, p.redFlags, p.avoidRedFlags, p.finalNotes, p.orientation,
+            p.ageBracket, p.workStatus, p.jobTitle, p.type, p.loveLanguage, p.ldr
+          ].join(" ").toLowerCase();
           return matchVibe && (!q || hay.includes(q));
         });
 
@@ -2506,33 +2786,132 @@
           return;
         }
 
-        grid.innerHTML = filtered.map((p) => `
-          <div class="zine-card-soft p-4 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-serif-zine font-bold text-base">${escapeHTML(p.avatar)} ${escapeHTML(p.handle)}</span>
-              <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(p.vibe)}</span>
-            </div>
-            <div class="font-mono-zine text-[11px] text-rose-600">
-              TWT: ${escapeHTML(p.twt || "—")} • IG: ${escapeHTML(p.insta || "—")} • Age: ${escapeHTML(p.age ?? "—")}
-            </div>
-            <p class="text-xs text-[#523f49]">${escapeHTML(p.orientation || "—")} • ${escapeHTML(p.ageBracket || "—")} • ${escapeHTML(p.location || "Anywhere")}</p>
-            <p class="text-xs text-[#523f49]"><strong>Work:</strong> ${escapeHTML(p.workStatus || "—")} ${p.jobTitle ? `(${escapeHTML(p.jobTitle)})` : ""}</p>
-            <p class="text-xs text-[#523f49]"><strong>Type / Love / LDR:</strong> ${escapeHTML(p.type || "—")} / ${escapeHTML(p.loveLanguage || "—")} / ${escapeHTML(p.ldr || "—")}</p>
-            ${p.selfDesc ? `<p class="text-xs text-[#523f49]"><strong>Self:</strong> ${escapeHTML(p.selfDesc)}</p>` : ""}
-            ${p.typeDesc ? `<p class="text-xs text-[#523f49]"><strong>Type Desc:</strong> ${escapeHTML(p.typeDesc)}</p>` : ""}
-            ${p.hobbies ? `<p class="text-xs text-[#523f49]"><strong>Hobbies:</strong> ${escapeHTML(p.hobbies)}</p>` : ""}
-            ${p.stans ? `<p class="text-xs text-[#523f49]"><strong>Stans:</strong> ${escapeHTML(p.stans)}</p>` : ""}
-            ${p.favMedia ? `<p class="text-xs text-[#523f49]"><strong>Media:</strong> ${escapeHTML(p.favMedia)}</p>` : ""}
-            ${p.celebCrushes ? `<p class="text-xs text-[#523f49]"><strong>Celeb Crushes:</strong> ${escapeHTML(p.celebCrushes)}</p>` : ""}
-            ${p.resembles ? `<p class="text-xs text-[#523f49]"><strong>Resembles:</strong> ${escapeHTML(p.resembles)}</p>` : ""}
-            ${p.redFlags ? `<p class="text-xs text-[#523f49]"><strong>Red Flags:</strong> ${escapeHTML(p.redFlags)}</p>` : ""}
-            ${p.avoidRedFlags ? `<p class="text-xs text-[#523f49]"><strong>Avoid:</strong> ${escapeHTML(p.avoidRedFlags)}</p>` : ""}
-            ${p.idealDate ? `<p class="text-xs text-[#523f49]"><strong>First Date:</strong> ${escapeHTML(p.idealDate)}</p>` : ""}
-            ${p.bio ? `<p class="text-xs text-[#23171d]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</p>` : ""}
-            ${p.finalNotes ? `<p class="text-xs text-[#23171d]"><strong>Final Notes:</strong> ${escapeHTML(p.finalNotes)}</p>` : ""}
-            ${p.createdAt ? `<p class="font-mono-zine text-[10px] text-[#6c5560]">Submitted: ${escapeHTML(new Date(p.createdAt).toLocaleString())}</p>` : ""}
+        const fieldCell = (label, value, spanFull) => `
+          <div class="bg-white border border-[#23171d]/25 rounded-xl p-2.5 ${spanFull ? "sm:col-span-2" : ""}">
+            <div class="font-mono-zine text-[10px] uppercase text-[#6c5560]">${escapeHTML(label)}</div>
+            <div class="text-xs font-medium text-[#23171d] whitespace-pre-wrap break-words mt-0.5">${renderFieldValue(value)}</div>
           </div>
-        `).join("");
+        `;
+
+        grid.innerHTML = filtered.map((p) => {
+          const submitted = p.createdAt ? new Date(p.createdAt).toLocaleString() : "";
+          return `
+            <article class="zine-card-soft p-4 space-y-3 flex flex-col justify-between">
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2 border-b border-dashed border-[#23171d]/20 pb-2.5">
+                  <div>
+                    <h4 class="font-serif-zine font-bold text-lg leading-tight">${escapeHTML(p.avatar || "🧸")} ${escapeHTML(p.handle)}</h4>
+                    <p class="font-mono-zine text-[11px] text-rose-600">Age ${renderFieldValue(p.age)} • ${renderFieldValue(p.location)}</p>
+                  </div>
+                  <span class="font-mono-zine text-[10px] px-2.5 py-0.5 rounded-full bg-white border border-[#23171d] shrink-0">${renderFieldValue(p.vibe)}</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${fieldCell("Pool / Orientation", p.orientation)}
+                  ${fieldCell("Age Bracket of Choice", p.ageBracket)}
+                  ${fieldCell("Age", p.age)}
+                  ${fieldCell("City / Area", p.location)}
+                  ${fieldCell("Twt @", p.twt)}
+                  ${fieldCell("Insta @", p.insta)}
+                  ${fieldCell("Job Status", p.workStatus)}
+                  ${fieldCell("Job / Industry", p.jobTitle)}
+                  ${fieldCell("Type", p.type)}
+                  ${fieldCell("Love Language", p.loveLanguage)}
+                  ${fieldCell("LDR?", p.ldr)}
+                  ${fieldCell("Ideal First Date", p.idealDate)}
+                  ${fieldCell("Describe Yourself", p.selfDesc, true)}
+                  ${fieldCell("Describe Your Type", p.typeDesc, true)}
+                  ${fieldCell("Red Flags", p.redFlags)}
+                  ${fieldCell("Red Flags to Avoid", p.avoidRedFlags)}
+                  ${fieldCell("Hobbies", p.hobbies)}
+                  ${fieldCell("Who Do You Stan?", p.stans)}
+                  ${fieldCell("Fav Movies / Shows", p.favMedia)}
+                  ${fieldCell("Celeb Crushes", p.celebCrushes)}
+                  ${fieldCell("Resembles", p.resembles)}
+                  ${fieldCell("Short Bio / Green Flags", p.bio, true)}
+                  ${fieldCell("Final Notes", p.finalNotes, true)}
+                  ${fieldCell("Submitted", submitted || "", true)}
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-dashed border-[#23171d]/20 flex flex-wrap items-center justify-end gap-1.5">
+                <button type="button" data-copy-poll="${escapeHTML(p.id)}" class="board-copy-poll zine-btn px-2.5 py-1 text-[11px] font-bold bg-amber-100">📋 Copy Answers</button>
+                <button type="button" data-view-poll="${escapeHTML(p.id)}" class="board-view-poll zine-btn px-2.5 py-1 text-[11px] font-bold bg-white">🔍 Full View</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        const byId = new Map(filtered.map((p) => [p.id, p]));
+        const modal = document.getElementById("poll-full-modal");
+        const modalTitle = document.getElementById("poll-modal-title");
+        const modalBody = document.getElementById("poll-modal-body");
+        const modalCopyBtn = document.getElementById("btn-poll-modal-copy");
+
+        const openModalForProfile = (rawP) => {
+          const p = normalizeProfile(rawP);
+          if (!p || !modal || !modalTitle || !modalBody) return;
+          modalTitle.textContent = `${p.avatar || "🧸"} ${p.handle}`;
+          const pairs = [
+            ["Pool / Orientation", p.orientation],
+            ["Age Bracket of Choice", p.ageBracket],
+            ["Age", p.age],
+            ["City / Area", p.location],
+            ["Twt @", p.twt],
+            ["Insta @", p.insta],
+            ["Job Status", p.workStatus],
+            ["Job / Industry", p.jobTitle],
+            ["Type", p.type],
+            ["Love Language", p.loveLanguage],
+            ["LDR?", p.ldr],
+            ["Ideal First Date", p.idealDate],
+            ["Describe Yourself", p.selfDesc],
+            ["Describe Your Type", p.typeDesc],
+            ["Red Flags", p.redFlags],
+            ["Red Flags to Avoid", p.avoidRedFlags],
+            ["Hobbies", p.hobbies],
+            ["Who Do You Stan?", p.stans],
+            ["Fav Movies / Shows", p.favMedia],
+            ["Celeb Crushes", p.celebCrushes],
+            ["Resembles", p.resembles],
+            ["Short Bio / Green Flags", p.bio],
+            ["Final Notes", p.finalNotes],
+            ["Submitted", p.createdAt ? new Date(p.createdAt).toLocaleString() : ""]
+          ];
+          modalBody.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${pairs.map(([k, v], idx) => fieldCell(k, v, idx >= 12)).join("")}</div>`;
+          if (modalCopyBtn) {
+            modalCopyBtn.onclick = () => copyWithFallback(buildFullAnswersText(p), `Copied ${p.handle}'s answers!`);
+          }
+          modal.classList.remove("hidden");
+          playChime("click");
+        };
+
+        grid.querySelectorAll(".board-copy-poll").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = byId.get(btn.dataset.copyPoll);
+            if (!p) return;
+            copyWithFallback(buildFullAnswersText(p), `Copied ${p.handle}'s answers!`);
+          });
+        });
+
+        grid.querySelectorAll(".board-view-poll").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = byId.get(btn.dataset.viewPoll);
+            openModalForProfile(p);
+          });
+        });
+      }
+
+      function initPollModal() {
+        const modal = document.getElementById("poll-full-modal");
+        const closeBtn = document.getElementById("btn-close-poll-modal");
+        closeBtn?.addEventListener("click", () => modal?.classList.add("hidden"));
+        modal?.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.add("hidden");
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") modal?.classList.add("hidden");
+        });
       }
 
       // Designated pointing system against @lsyxdtny reference profile
@@ -2569,10 +2948,18 @@
         return Math.min(100, pts);
       }
 
-      function formatPoolEntryCard(p, showActions) {
+      function formatPoolEntryCard(rawProfile, showActions) {
+        const p = normalizeProfile(rawProfile);
         const isRef = Boolean(p.isReference);
+        const submitted = p.createdAt ? new Date(p.createdAt).toLocaleString() : "";
+        const cell = (label, value, spanFull) => `
+          <div class="bg-[#fffdfb] border border-[#23171d]/20 rounded-lg p-2 ${spanFull ? "sm:col-span-2" : ""}">
+            <div class="font-mono-zine text-[9px] uppercase text-[#6c5560]">${escapeHTML(label)}</div>
+            <div class="text-[11px] font-medium text-[#23171d] whitespace-pre-wrap break-words mt-0.5">${renderFieldValue(value)}</div>
+          </div>
+        `;
         return `
-          <div class="zine-card-soft p-3.5 text-xs space-y-1.5 bg-white">
+          <div class="zine-card-soft p-3.5 text-xs space-y-2 bg-white">
             <div class="flex items-start justify-between gap-2">
               <div class="font-serif-zine font-bold text-sm">
                 ${escapeHTML(p.avatar || "🧸")} ${escapeHTML(p.handle)}
@@ -2584,34 +2971,35 @@
                 </div>
               ` : ""}
             </div>
-            <div class="font-mono-zine text-[11px] text-rose-600">
-              TWT: ${escapeHTML(p.twt || "—")} • IG: ${escapeHTML(p.insta || "—")} • Age: ${escapeHTML(p.age || "—")}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${cell("Pool / Orientation", p.orientation)}
+              ${cell("Age Bracket", p.ageBracket)}
+              ${cell("Age", p.age)}
+              ${cell("City / Area", p.location)}
+              ${cell("Twt @", p.twt)}
+              ${cell("Insta @", p.insta)}
+              ${cell("Job Status", p.workStatus)}
+              ${cell("Job / Industry", p.jobTitle)}
+              ${cell("Type", p.type)}
+              ${cell("Love Language", p.loveLanguage)}
+              ${cell("LDR?", p.ldr)}
+              ${cell("Ideal First Date", p.idealDate)}
+              ${cell("Describe Yourself", p.selfDesc, true)}
+              ${cell("Describe Your Type", p.typeDesc, true)}
+              ${cell("Red Flags", p.redFlags)}
+              ${cell("Red Flags to Avoid", p.avoidRedFlags)}
+              ${cell("Hobbies", p.hobbies)}
+              ${cell("Who Do You Stan?", p.stans)}
+              ${cell("Fav Movies / Shows", p.favMedia)}
+              ${cell("Celeb Crushes", p.celebCrushes)}
+              ${cell("Resembles", p.resembles)}
+              ${cell("Short Bio / Green Flags", p.bio, true)}
+              ${cell("Final Notes", p.finalNotes, true)}
+              ${cell("Submitted", submitted || "", true)}
             </div>
-            <div class="text-[#523f49]">
-              ${escapeHTML(p.vibe || "—")} • ${escapeHTML(p.location || "Anywhere")} • ${escapeHTML(p.workStatus || "—")} ${p.jobTitle ? `(${escapeHTML(p.jobTitle)})` : ""}
-            </div>
-            <div class="font-bold text-[#23171d]">
-              Pool: ${escapeHTML(p.orientation || "—")} • Bracket: ${escapeHTML(p.ageBracket || "—")}
-            </div>
-            <div class="text-[#523f49]">
-              Type: ${escapeHTML(p.type || "—")} • Love: ${escapeHTML(p.loveLanguage || "—")} • LDR: ${escapeHTML(p.ldr || "—")}
-            </div>
-            ${p.selfDesc ? `<div class="text-[#523f49]"><strong>Self:</strong> ${escapeHTML(p.selfDesc)}</div>` : ""}
-            ${p.typeDesc ? `<div class="text-[#523f49]"><strong>Type Desc:</strong> ${escapeHTML(p.typeDesc)}</div>` : ""}
-            ${p.hobbies ? `<div class="text-[#523f49]"><strong>Hobbies:</strong> ${escapeHTML(p.hobbies)}</div>` : ""}
-            ${p.stans ? `<div class="text-[#523f49]"><strong>Stans:</strong> ${escapeHTML(p.stans)}</div>` : ""}
-            ${p.favMedia ? `<div class="text-[#523f49]"><strong>Media:</strong> ${escapeHTML(p.favMedia)}</div>` : ""}
-            ${p.celebCrushes ? `<div class="text-[#523f49]"><strong>Celeb Crushes:</strong> ${escapeHTML(p.celebCrushes)}</div>` : ""}
-            ${p.resembles ? `<div class="text-[#523f49]"><strong>Resembles:</strong> ${escapeHTML(p.resembles)}</div>` : ""}
-            ${p.redFlags ? `<div class="text-[#523f49]"><strong>Red Flags:</strong> ${escapeHTML(p.redFlags)}</div>` : ""}
-            ${p.avoidRedFlags ? `<div class="text-[#523f49]"><strong>Avoid:</strong> ${escapeHTML(p.avoidRedFlags)}</div>` : ""}
-            ${p.idealDate ? `<div class="text-[#523f49]"><strong>First Date:</strong> ${escapeHTML(p.idealDate)}</div>` : ""}
-            ${p.bio ? `<div class="text-[#523f49]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</div>` : ""}
-            ${p.finalNotes ? `<div class="text-[#523f49]"><strong>Notes:</strong> ${escapeHTML(p.finalNotes)}</div>` : ""}
-            ${p.createdAt ? `<div class="font-mono-zine text-[10px] text-[#6c5560]">Submitted: ${escapeHTML(new Date(p.createdAt).toLocaleString())}</div>` : ""}
             <div class="pt-1.5 border-t border-dashed border-[#23171d]/20 flex items-center justify-between font-mono-zine text-[11px]">
               <span class="font-bold">${isRef ? "Reference Profile" : "Pool Entry"}</span>
-              <span class="font-bold text-rose-600">${isRef ? "Host Card" : escapeHTML(p.vibe || "")}</span>
+              <span class="font-bold text-rose-600">${isRef ? "Host Card" : escapeHTML(p.vibe || "Not provided")}</span>
             </div>
             <div class="h-2 w-full rounded-full bg-[#fceef3] border border-[#23171d] overflow-hidden">
               <div class="h-full bg-rose-500" style="width: ${isRef ? "100" : "65"}%"></div>
@@ -2722,7 +3110,7 @@
             btn.addEventListener("click", () => {
               const p = allById.get(btn.dataset.copyEntry);
               if (!p) return;
-              copyWithFallback(`${p.handle} (${p.vibe}, ${p.location}) — ${p.bio || p.idealDate || ""}`, `Copied ${p.handle}`);
+              copyWithFallback(buildFullAnswersText(p), `Copied ${p.handle}'s answers!`);
             });
           });
           poolEntriesList.querySelectorAll(".host-entry-match").forEach((btn) => {
@@ -2785,9 +3173,9 @@
         const profilesList = document.getElementById("host-profiles-list");
         if (profilesList) {
           const q = (document.getElementById("host-pool-search")?.value || "").trim().toLowerCase();
-          const filtered = state.profiles.filter((p) => {
+          const filtered = state.profiles.map(normalizeProfile).filter((p) => {
             if (!q) return true;
-            const hay = `${p.handle} ${p.twt} ${p.insta} ${p.vibe} ${p.location} ${p.orientation} ${p.hobbies}`.toLowerCase();
+            const hay = `${p.handle} ${p.twt} ${p.insta} ${p.vibe} ${p.location} ${p.orientation} ${p.hobbies} ${p.jobTitle} ${p.finalNotes}`.toLowerCase();
             return hay.includes(q);
           });
 
@@ -2799,24 +3187,38 @@
                 <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
                   <div class="font-serif-zine font-bold text-sm">
                     ${escapeHTML(p.avatar)} ${escapeHTML(p.handle)}
-                    <span class="font-mono-zine font-normal text-[11px] text-[#523f49] ml-1.5">(${escapeHTML(p.age || "?")} • ${escapeHTML(p.orientation)} • ${escapeHTML(p.location || "Anywhere")})</span>
+                    <span class="font-mono-zine font-normal text-[11px] text-[#523f49] ml-1.5">(Age ${renderFieldValue(p.age)} • ${renderFieldValue(p.orientation)} • ${renderFieldValue(p.location)})</span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(p.vibe)}</span>
+                    <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${renderFieldValue(p.vibe)}</span>
                     <button type="button" data-del-profile="${escapeHTML(p.id)}" class="host-del-profile zine-btn px-2 py-0.5 text-[10px] font-bold bg-rose-100">Delete</button>
                   </div>
                 </summary>
                 <div class="mt-3 pt-2.5 border-t border-dashed border-[#23171d]/20 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#523f49]">
-                  <div><strong class="text-[#23171d]">Twt:</strong> ${escapeHTML(p.twt || "—")}</div>
-                  <div><strong class="text-[#23171d]">Insta:</strong> ${escapeHTML(p.insta || "—")}</div>
-                  <div><strong class="text-[#23171d]">Red Flags / Avoid:</strong> ${escapeHTML(p.redFlags || "—")} / ${escapeHTML(p.avoidRedFlags || "—")}</div>
-                  <div><strong class="text-[#23171d]">Self Desc:</strong> ${escapeHTML(p.selfDesc || "—")}</div>
-                  <div><strong class="text-[#23171d]">Type Desc:</strong> ${escapeHTML(p.typeDesc || "—")}</div>
-                  <div><strong class="text-[#23171d]">Celeb Crushes:</strong> ${escapeHTML(p.celebCrushes || "—")}</div>
-                  <div><strong class="text-[#23171d]">Resembles:</strong> ${escapeHTML(p.resembles || "—")}</div>
-                  ${p.bio ? `<div class="sm:col-span-2 text-[#23171d]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</div>` : ""}
-                  ${p.finalNotes ? `<div class="sm:col-span-2 text-[#23171d]"><strong>Final Notes:</strong> ${escapeHTML(p.finalNotes)}</div>` : ""}
-                  ${p.createdAt ? `<div class="sm:col-span-2 font-mono-zine text-[10px] text-[#6c5560]"><strong>Submitted:</strong> ${escapeHTML(new Date(p.createdAt).toLocaleString())}</div>` : ""}
+                  <div><strong class="text-[#23171d]">Pool / Orientation:</strong> ${renderFieldValue(p.orientation)}</div>
+                  <div><strong class="text-[#23171d]">Age Bracket:</strong> ${renderFieldValue(p.ageBracket)}</div>
+                  <div><strong class="text-[#23171d]">Age:</strong> ${renderFieldValue(p.age)}</div>
+                  <div><strong class="text-[#23171d]">City / Area:</strong> ${renderFieldValue(p.location)}</div>
+                  <div><strong class="text-[#23171d]">Twt @:</strong> ${renderFieldValue(p.twt)}</div>
+                  <div><strong class="text-[#23171d]">Insta @:</strong> ${renderFieldValue(p.insta)}</div>
+                  <div><strong class="text-[#23171d]">Job Status:</strong> ${renderFieldValue(p.workStatus)}</div>
+                  <div><strong class="text-[#23171d]">Job / Industry:</strong> ${renderFieldValue(p.jobTitle)}</div>
+                  <div><strong class="text-[#23171d]">Type:</strong> ${renderFieldValue(p.type)}</div>
+                  <div><strong class="text-[#23171d]">Love Language:</strong> ${renderFieldValue(p.loveLanguage)}</div>
+                  <div><strong class="text-[#23171d]">LDR?:</strong> ${renderFieldValue(p.ldr)}</div>
+                  <div><strong class="text-[#23171d]">Ideal First Date:</strong> ${renderFieldValue(p.idealDate)}</div>
+                  <div class="sm:col-span-2"><strong class="text-[#23171d]">Describe Yourself:</strong> ${renderFieldValue(p.selfDesc)}</div>
+                  <div class="sm:col-span-2"><strong class="text-[#23171d]">Describe Your Type:</strong> ${renderFieldValue(p.typeDesc)}</div>
+                  <div><strong class="text-[#23171d]">Red Flags:</strong> ${renderFieldValue(p.redFlags)}</div>
+                  <div><strong class="text-[#23171d]">Red Flags to Avoid:</strong> ${renderFieldValue(p.avoidRedFlags)}</div>
+                  <div><strong class="text-[#23171d]">Hobbies:</strong> ${renderFieldValue(p.hobbies)}</div>
+                  <div><strong class="text-[#23171d]">Who Do You Stan?:</strong> ${renderFieldValue(p.stans)}</div>
+                  <div><strong class="text-[#23171d]">Fav Movies / Shows:</strong> ${renderFieldValue(p.favMedia)}</div>
+                  <div><strong class="text-[#23171d]">Celeb Crushes:</strong> ${renderFieldValue(p.celebCrushes)}</div>
+                  <div><strong class="text-[#23171d]">Resembles:</strong> ${renderFieldValue(p.resembles)}</div>
+                  <div class="sm:col-span-2 text-[#23171d]"><strong>Short Bio / Green Flags:</strong> ${renderFieldValue(p.bio)}</div>
+                  <div class="sm:col-span-2 text-[#23171d]"><strong>Final Notes:</strong> ${renderFieldValue(p.finalNotes)}</div>
+                  <div class="sm:col-span-2 font-mono-zine text-[10px] text-[#6c5560]"><strong>Submitted:</strong> ${renderFieldValue(p.createdAt ? new Date(p.createdAt).toLocaleString() : "")}</div>
                 </div>
               </details>
             `).join("");
@@ -3074,32 +3476,6 @@
           showToast("Match history cleared");
         });
 
-        document.getElementById("btn-board-export-json")?.addEventListener("click", () => {
-          const blob = new Blob([JSON.stringify(state.profiles, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "cupidboard-pool.json";
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast("Exported JSON");
-        });
-
-        document.getElementById("btn-board-export-csv")?.addEventListener("click", () => {
-          const headers = ["handle", "avatar", "vibe", "orientation", "ageBracket", "age", "location", "idealDate"];
-          const rows = state.profiles.map((p) =>
-            headers.map((h) => `"${String(p[h] ?? "").replace(/"/g, '""')}"`).join(",")
-          );
-          const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "cupidboard-pool.csv";
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast("Exported CSV");
-        });
-
         document.getElementById("host-card-form")?.addEventListener("submit", (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -3191,17 +3567,45 @@
           ]);
 
           if (Array.isArray(poolRows) && poolRows.length) {
-            const localById = new Map(state.profiles.map((p) => [p.id, p]));
-            state.profiles = poolRows.map((r) => ({
-              ...(localById.get(r.id) || {}),
-              id: r.id,
-              handle: r.handle,
-              avatar: r.avatar || "💘",
-              vibe: r.vibe || "",
-              bio: r.bio || "",
-              idealDate: r.ideal_date || "",
-              createdAt: r.created_at || new Date().toISOString()
-            }));
+            const cachedProfiles = safeReadJSON(STORAGE_KEYS.profiles, []);
+            const localById = new Map();
+            const localByHandle = new Map();
+            [...state.profiles, ...cachedProfiles].forEach((p) => {
+              if (!p) return;
+              if (p.id) localById.set(String(p.id).toLowerCase(), p);
+              if (p.handle) localByHandle.set(String(p.handle).trim().toLowerCase(), p);
+            });
+
+            const mergedById = new Map();
+            poolRows.forEach((r) => {
+              const idKey = String(r.id || "").toLowerCase();
+              const handleKey = String(r.handle || r.display_name || "").trim().toLowerCase();
+              const existingLocal = (idKey && localById.get(idKey)) || (handleKey && localByHandle.get(handleKey)) || {};
+              const merged = normalizeProfile({
+                ...existingLocal,
+                ...r,
+                id: r.id || existingLocal.id,
+                handle: r.handle || existingLocal.handle,
+                avatar: r.avatar || existingLocal.avatar || "💘",
+                vibe: r.vibe || existingLocal.vibe || "",
+                bio: r.bio || r.green_flags || existingLocal.bio || "",
+                idealDate: r.ideal_date || r.idealDate || existingLocal.idealDate || "",
+                createdAt: r.created_at || r.createdAt || existingLocal.createdAt || new Date().toISOString()
+              });
+              mergedById.set(String(merged.id).toLowerCase(), merged);
+              writeProfileDetailsBackup(merged);
+            });
+
+            // Keep any local-only profiles not yet returned by cloud
+            [...state.profiles, ...cachedProfiles].forEach((p) => {
+              const norm = normalizeProfile(p);
+              const idKey = String(norm.id || "").toLowerCase();
+              if (idKey && !mergedById.has(idKey)) {
+                mergedById.set(idKey, norm);
+              }
+            });
+
+            state.profiles = Array.from(mergedById.values());
             safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
           }
 
@@ -3255,6 +3659,8 @@
       initSuggestions();
       initSupport();
       initHostAndBoard();
+      initPollModal();
+      initMatchPopup();
       syncHostPreview();
       syncSupportNote();
       renderAutoMatchCard(findBestPair(state.profiles), false);
