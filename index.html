@@ -3107,3 +3107,49 @@
         </script>
     </body>
 </html>
+<form id="suggestion-form">
+  <textarea id="suggestion-input" maxlength="2000" placeholder="Share a suggestion..."></textarea>
+  <button id="suggestion-submit" type="submit">Send</button>
+  <p id="suggestion-status" role="status" aria-live="polite"></p>
+</form>
+
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+  const SUPABASE_URL = 'https://cupidboard.github.io/findyourmatch/'; // e.g. https://<project-ref>.supabase.co
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_XrgIU0nXKjnVsn2rDUDCYw_DZ1-xQx3';
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  const form = document.getElementById('suggestion-form');
+  const input = document.getElementById('suggestion-input');
+  const button = document.getElementById('suggestion-submit');
+  const status = document.getElementById('suggestion-status');
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const message = input.value.trim();
+
+    if (!message) {
+      status.textContent = 'Please enter a suggestion first.';
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'Sending...';
+
+    const { error } = await supabase
+      .from('suggestions')
+      .insert({ message });
+
+    button.disabled = false;
+
+    if (error) {
+      status.textContent = `Could not send: ${error.message}`;
+      return;
+    }
+
+    input.value = '';
+    status.textContent = 'Thanks—your suggestion was sent.';
+  });
+</script>
