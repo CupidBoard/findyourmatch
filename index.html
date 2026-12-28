@@ -295,9 +295,6 @@
         <button data-mode="host" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-[#23171d] text-white whitespace-nowrap">
           🔒 Host Tab
         </button>
-        <button id="btn-header-music" type="button" aria-pressed="true" title="Toggle soft lo-fi background music" class="zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-amber-100 text-[#23171d] whitespace-nowrap">
-          🎵 Music: On
-        </button>
       </nav>
     </div>
   </header>
@@ -646,6 +643,20 @@
         </div>
         <div class="zine-card p-5 space-y-4">
           <div class="flex items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">✨ Recently matched</h3><span class="font-mono-zine text-xs">LATEST 10</span></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="recent-matches-search"
+              type="search"
+              placeholder="Search recent matches (handle, vibe, date, time)..."
+              class="zine-input flex-1 min-w-[180px] px-3 py-1.5 text-xs sm:text-sm"
+            />
+            <button id="btn-recent-matches-search" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-500 text-white">
+              🔎 Search
+            </button>
+            <button id="btn-recent-matches-clear" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white text-[#23171d]">
+              Clear
+            </button>
+          </div>
           <div id="recent-matches-list" class="space-y-3"></div>
         </div>
       </div>
@@ -1116,8 +1127,22 @@
   <footer class="border-t-2 border-[#23171d] bg-[#fff7f8] py-4 px-4 text-center text-xs font-mono-zine text-[#6c5560]">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-3">
       <span>CupidBoard • Live Dating Segment</span>
-      <button id="btn-footer-audio" type="button" class="underline font-bold text-[#23171d]">🔊 Sound: On</button>
-      <button id="btn-footer-music" type="button" class="underline font-bold text-rose-700">🎵 Lo-Fi Loop: On</button>
+      <button
+        id="btn-footer-audio"
+        type="button"
+        aria-pressed="true"
+        class="zine-btn px-3 py-1.5 text-xs font-bold bg-white text-[#23171d]"
+      >
+        🔊 Sound: On
+      </button>
+      <button
+        id="btn-footer-music"
+        type="button"
+        aria-pressed="true"
+        class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200 text-rose-700"
+      >
+        🎵 Lo-Fi Loop: On
+      </button>
     </div>
   </footer>
 
@@ -1153,6 +1178,7 @@
         qrBlocklist: "cupidboard_qr_blocklist_v1",
         latestMatchId: "cupidboard_latest_match_id_v1"
       };
+
       // Web Audio chime synthesizer & soft lo-fi ambient loop
       let audioEnabled = localStorage.getItem(STORAGE_KEYS.audioEnabled) !== "0";
       let musicEnabled = localStorage.getItem(STORAGE_KEYS.musicEnabled) !== "0";
@@ -1230,11 +1256,9 @@
           const ctx = ensureAudioContext();
           if (!ctx || ctx.state !== "running") return;
           const chord = LOFI_CHORDS[musicStep % LOFI_CHORDS.length];
-          // Soft warm pad chord
           chord.slice(0, 3).forEach((freq, i) => {
             playTone(freq, 2.3, "sine", 0.016, i * 0.05);
           });
-          // Gentle Rhodes-like top chime
           const note = chord[(musicStep + 2) % chord.length] * (musicStep % 2 === 0 ? 1 : 2);
           playTone(note, 0.85, "triangle", 0.015, 0.35);
           musicStep += 1;
@@ -1258,9 +1282,15 @@
 
         if (greetingAudioBtn) {
           greetingAudioBtn.textContent = audioEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+          greetingAudioBtn.setAttribute("aria-pressed", String(audioEnabled));
         }
         if (footerAudioBtn) {
           footerAudioBtn.textContent = audioEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+          footerAudioBtn.setAttribute("aria-pressed", String(audioEnabled));
+          footerAudioBtn.classList.toggle("bg-rose-100", audioEnabled);
+          footerAudioBtn.classList.toggle("text-[#23171d]", audioEnabled);
+          footerAudioBtn.classList.toggle("bg-white", !audioEnabled);
+          footerAudioBtn.classList.toggle("text-[#6c5560]", !audioEnabled);
         }
         const musicActive = musicEnabled && audioEnabled;
         if (headerMusicBtn) {
@@ -1271,6 +1301,11 @@
         }
         if (footerMusicBtn) {
           footerMusicBtn.textContent = musicActive ? "🎵 Lo-Fi Loop: On" : "🔇 Lo-Fi Loop: Off";
+          footerMusicBtn.setAttribute("aria-pressed", String(musicActive));
+          footerMusicBtn.classList.toggle("bg-amber-200", musicActive);
+          footerMusicBtn.classList.toggle("text-rose-700", musicActive);
+          footerMusicBtn.classList.toggle("bg-white", !musicActive);
+          footerMusicBtn.classList.toggle("text-[#6c5560]", !musicActive);
         }
       }
 
@@ -1278,11 +1313,21 @@
         audioEnabled = !audioEnabled;
         try { localStorage.setItem(STORAGE_KEYS.audioEnabled, audioEnabled ? "1" : "0"); } catch (_) {}
         if (audioEnabled) {
-          ensureAudioContext();
-          playChime("click");
-          startLofiLoop();
+          const ctx = ensureAudioContext();
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().then(() => {
+              playChime("click");
+              startLofiLoop();
+            }).catch(() => {});
+          } else {
+            playChime("click");
+            startLofiLoop();
+          }
         } else {
           stopLofiLoop();
+          if (audioCtx && audioCtx.state === "running") {
+            audioCtx.suspend().catch(() => {});
+          }
         }
         syncAudioControls();
         showToast(audioEnabled ? "Sound enabled" : "Sound muted");
@@ -1296,9 +1341,16 @@
         musicEnabled = !musicEnabled;
         try { localStorage.setItem(STORAGE_KEYS.musicEnabled, musicEnabled ? "1" : "0"); } catch (_) {}
         if (musicEnabled && audioEnabled) {
-          ensureAudioContext();
-          startLofiLoop();
-          playChime("click");
+          const ctx = ensureAudioContext();
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().then(() => {
+              startLofiLoop();
+              playChime("click");
+            }).catch(() => {});
+          } else {
+            startLofiLoop();
+            playChime("click");
+          }
           showToast("Lo-fi music playing");
         } else {
           stopLofiLoop();
@@ -1319,7 +1371,6 @@
         document.addEventListener("pointerdown", unlock, { passive: true });
         document.addEventListener("keydown", unlock, { passive: true });
 
-        document.getElementById("btn-header-music")?.addEventListener("click", toggleMusic);
         document.getElementById("btn-footer-music")?.addEventListener("click", toggleMusic);
         document.getElementById("btn-footer-audio")?.addEventListener("click", toggleSound);
       }
@@ -1826,6 +1877,37 @@
       }
 
       // Matches archive renderer
+      let recentMatchesQuery = "";
+
+      function initRecentMatchesSearch() {
+        const input = document.getElementById("recent-matches-search");
+        const searchBtn = document.getElementById("btn-recent-matches-search");
+        const clearBtn = document.getElementById("btn-recent-matches-clear");
+
+        const applySearch = () => {
+          recentMatchesQuery = String(input?.value || "").trim().toLowerCase();
+          renderMatches();
+        };
+
+        input?.addEventListener("input", applySearch);
+        input?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applySearch();
+          }
+        });
+        searchBtn?.addEventListener("click", () => {
+          applySearch();
+          playChime("click");
+        });
+        clearBtn?.addEventListener("click", () => {
+          if (input) input.value = "";
+          recentMatchesQuery = "";
+          renderMatches();
+          playChime("click");
+        });
+      }
+
       function renderMatches() {
         const totalEl = document.getElementById("matches-total-count");
         const recentEl = document.getElementById("matches-recent-count");
@@ -1833,11 +1915,29 @@
         const recentList = document.getElementById("recent-matches-list");
 
         if (totalEl) totalEl.textContent = String(state.matches.length);
-        const recent = state.matches.slice(0, 10);
-        if (recentEl) recentEl.textContent = String(recent.length);
+        const latestTen = state.matches.slice(0, 10);
+        const filteredRecent = recentMatchesQuery
+          ? latestTen.filter((m) => {
+              const hay = [
+                m.aHandle,
+                m.aAvatar,
+                m.bHandle,
+                m.bAvatar,
+                m.reason,
+                m.idealDate,
+                m.createdAt
+              ]
+                .join(" ")
+                .toLowerCase();
+              return hay.includes(recentMatchesQuery);
+            })
+          : latestTen;
+
+        if (recentEl) recentEl.textContent = String(filteredRecent.length);
 
         const renderItem = (m) => {
           const isLatest = m.id === state.latestMatchId;
+          const timeLabel = m.createdAt ? new Date(m.createdAt).toLocaleString() : "";
           return `
             <div class="zine-card-soft p-3.5 space-y-1 ${isLatest ? "match-card-celebrate" : ""}">
               <div class="flex items-center justify-between gap-2">
@@ -1847,6 +1947,7 @@
                 ${isLatest ? '<span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white">NEW</span>' : ""}
               </div>
               <p class="text-xs text-[#523f49]">${escapeHTML(m.reason)} • 🗓️ ${escapeHTML(m.idealDate)}</p>
+              ${timeLabel ? `<p class="font-mono-zine text-[10px] text-[#6c5560]">${escapeHTML(timeLabel)}</p>` : ""}
             </div>
           `;
         };
@@ -1857,9 +1958,11 @@
             : '<p class="text-xs text-[#6c5560]">No matches recorded yet.</p>';
         }
         if (recentList) {
-          recentList.innerHTML = recent.length
-            ? recent.map(renderItem).join("")
-            : '<p class="text-xs text-[#6c5560]">Recent matches will appear here.</p>';
+          recentList.innerHTML = filteredRecent.length
+            ? filteredRecent.map(renderItem).join("")
+            : recentMatchesQuery
+              ? '<p class="text-xs text-[#6c5560]">No recent matches match your search.</p>'
+              : '<p class="text-xs text-[#6c5560]">Recent matches will appear here.</p>';
         }
       }
 
@@ -2409,8 +2512,25 @@
               <span class="font-serif-zine font-bold text-base">${escapeHTML(p.avatar)} ${escapeHTML(p.handle)}</span>
               <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(p.vibe)}</span>
             </div>
-            <p class="text-xs text-[#523f49]">${escapeHTML(p.orientation)} • ${escapeHTML(p.ageBracket)} • ${escapeHTML(p.location || "Anywhere")}</p>
-            ${p.bio ? `<p class="text-xs text-[#23171d]">${escapeHTML(p.bio)}</p>` : ""}
+            <div class="font-mono-zine text-[11px] text-rose-600">
+              TWT: ${escapeHTML(p.twt || "—")} • IG: ${escapeHTML(p.insta || "—")} • Age: ${escapeHTML(p.age ?? "—")}
+            </div>
+            <p class="text-xs text-[#523f49]">${escapeHTML(p.orientation || "—")} • ${escapeHTML(p.ageBracket || "—")} • ${escapeHTML(p.location || "Anywhere")}</p>
+            <p class="text-xs text-[#523f49]"><strong>Work:</strong> ${escapeHTML(p.workStatus || "—")} ${p.jobTitle ? `(${escapeHTML(p.jobTitle)})` : ""}</p>
+            <p class="text-xs text-[#523f49]"><strong>Type / Love / LDR:</strong> ${escapeHTML(p.type || "—")} / ${escapeHTML(p.loveLanguage || "—")} / ${escapeHTML(p.ldr || "—")}</p>
+            ${p.selfDesc ? `<p class="text-xs text-[#523f49]"><strong>Self:</strong> ${escapeHTML(p.selfDesc)}</p>` : ""}
+            ${p.typeDesc ? `<p class="text-xs text-[#523f49]"><strong>Type Desc:</strong> ${escapeHTML(p.typeDesc)}</p>` : ""}
+            ${p.hobbies ? `<p class="text-xs text-[#523f49]"><strong>Hobbies:</strong> ${escapeHTML(p.hobbies)}</p>` : ""}
+            ${p.stans ? `<p class="text-xs text-[#523f49]"><strong>Stans:</strong> ${escapeHTML(p.stans)}</p>` : ""}
+            ${p.favMedia ? `<p class="text-xs text-[#523f49]"><strong>Media:</strong> ${escapeHTML(p.favMedia)}</p>` : ""}
+            ${p.celebCrushes ? `<p class="text-xs text-[#523f49]"><strong>Celeb Crushes:</strong> ${escapeHTML(p.celebCrushes)}</p>` : ""}
+            ${p.resembles ? `<p class="text-xs text-[#523f49]"><strong>Resembles:</strong> ${escapeHTML(p.resembles)}</p>` : ""}
+            ${p.redFlags ? `<p class="text-xs text-[#523f49]"><strong>Red Flags:</strong> ${escapeHTML(p.redFlags)}</p>` : ""}
+            ${p.avoidRedFlags ? `<p class="text-xs text-[#523f49]"><strong>Avoid:</strong> ${escapeHTML(p.avoidRedFlags)}</p>` : ""}
+            ${p.idealDate ? `<p class="text-xs text-[#523f49]"><strong>First Date:</strong> ${escapeHTML(p.idealDate)}</p>` : ""}
+            ${p.bio ? `<p class="text-xs text-[#23171d]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</p>` : ""}
+            ${p.finalNotes ? `<p class="text-xs text-[#23171d]"><strong>Final Notes:</strong> ${escapeHTML(p.finalNotes)}</p>` : ""}
+            ${p.createdAt ? `<p class="font-mono-zine text-[10px] text-[#6c5560]">Submitted: ${escapeHTML(new Date(p.createdAt).toLocaleString())}</p>` : ""}
           </div>
         `).join("");
       }
@@ -2488,6 +2608,7 @@
             ${p.idealDate ? `<div class="text-[#523f49]"><strong>First Date:</strong> ${escapeHTML(p.idealDate)}</div>` : ""}
             ${p.bio ? `<div class="text-[#523f49]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</div>` : ""}
             ${p.finalNotes ? `<div class="text-[#523f49]"><strong>Notes:</strong> ${escapeHTML(p.finalNotes)}</div>` : ""}
+            ${p.createdAt ? `<div class="font-mono-zine text-[10px] text-[#6c5560]">Submitted: ${escapeHTML(new Date(p.createdAt).toLocaleString())}</div>` : ""}
             <div class="pt-1.5 border-t border-dashed border-[#23171d]/20 flex items-center justify-between font-mono-zine text-[11px]">
               <span class="font-bold">${isRef ? "Reference Profile" : "Pool Entry"}</span>
               <span class="font-bold text-rose-600">${isRef ? "Host Card" : escapeHTML(p.vibe || "")}</span>
@@ -2688,14 +2809,14 @@
                 <div class="mt-3 pt-2.5 border-t border-dashed border-[#23171d]/20 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#523f49]">
                   <div><strong class="text-[#23171d]">Twt:</strong> ${escapeHTML(p.twt || "—")}</div>
                   <div><strong class="text-[#23171d]">Insta:</strong> ${escapeHTML(p.insta || "—")}</div>
-                  <div><strong class="text-[#23171d]">Bracket:</strong> ${escapeHTML(p.ageBracket || "—")}</div>
-                  <div><strong class="text-[#23171d]">Work:</strong> ${escapeHTML(p.workStatus || "—")} ${p.jobTitle ? `(${escapeHTML(p.jobTitle)})` : ""}</div>
-                  <div><strong class="text-[#23171d]">Type / Love / LDR:</strong> ${escapeHTML(p.type || "—")} / ${escapeHTML(p.loveLanguage || "—")} / ${escapeHTML(p.ldr || "—")}</div>
-                  <div><strong class="text-[#23171d]">Ideal Date:</strong> ${escapeHTML(p.idealDate || "—")}</div>
-                  <div class="sm:col-span-2"><strong class="text-[#23171d]">Hobbies / Stans / Media:</strong> ${escapeHTML([p.hobbies, p.stans, p.favMedia].filter(Boolean).join(" • ") || "—")}</div>
-                  <div class="sm:col-span-2"><strong class="text-[#23171d]">Red Flags / Avoid:</strong> ${escapeHTML(p.redFlags || "—")} / ${escapeHTML(p.avoidRedFlags || "—")}</div>
+                  <div><strong class="text-[#23171d]">Red Flags / Avoid:</strong> ${escapeHTML(p.redFlags || "—")} / ${escapeHTML(p.avoidRedFlags || "—")}</div>
+                  <div><strong class="text-[#23171d]">Self Desc:</strong> ${escapeHTML(p.selfDesc || "—")}</div>
+                  <div><strong class="text-[#23171d]">Type Desc:</strong> ${escapeHTML(p.typeDesc || "—")}</div>
+                  <div><strong class="text-[#23171d]">Celeb Crushes:</strong> ${escapeHTML(p.celebCrushes || "—")}</div>
+                  <div><strong class="text-[#23171d]">Resembles:</strong> ${escapeHTML(p.resembles || "—")}</div>
                   ${p.bio ? `<div class="sm:col-span-2 text-[#23171d]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</div>` : ""}
                   ${p.finalNotes ? `<div class="sm:col-span-2 text-[#23171d]"><strong>Final Notes:</strong> ${escapeHTML(p.finalNotes)}</div>` : ""}
+                  ${p.createdAt ? `<div class="sm:col-span-2 font-mono-zine text-[10px] text-[#6c5560]"><strong>Submitted:</strong> ${escapeHTML(new Date(p.createdAt).toLocaleString())}</div>` : ""}
                 </div>
               </details>
             `).join("");
@@ -3130,6 +3251,7 @@
       wireOtherToggle("ldr-select", "ldr-other");
       initProfileForm();
       initPitchForm();
+      initRecentMatchesSearch();
       initSuggestions();
       initSupport();
       initHostAndBoard();
