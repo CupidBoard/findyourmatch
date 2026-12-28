@@ -102,17 +102,21 @@
 
     @keyframes floatHeart {
       0% {
-        transform: translateY(24px) scale(0.85) rotate(-6deg);
+        transform: translate(0, 18px) scale(0.85) rotate(-6deg);
         opacity: 0;
       }
       20% {
         opacity: 0.9;
       }
-      80% {
-        opacity: 0.85;
+      55% {
+        transform: translate(var(--drift-x, 12px), -28px) scale(1.06) rotate(4deg);
+        opacity: 0.92;
+      }
+      85% {
+        opacity: 0.7;
       }
       100% {
-        transform: translateY(-120px) scale(1.15) rotate(10deg);
+        transform: translate(calc(var(--drift-x, 12px) * -0.6), -78px) scale(1.15) rotate(10deg);
         opacity: 0;
       }
     }
@@ -137,6 +141,20 @@
 
     .greeting-card-anim {
       animation: popInCard 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes emojiBob {
+      0%, 100% {
+        transform: translateY(0) rotate(-3deg) scale(1);
+      }
+      50% {
+        transform: translateY(-6px) rotate(4deg) scale(1.08);
+      }
+    }
+
+    .greeting-emoji-bounce {
+      display: inline-block;
+      animation: emojiBob 2.2s ease-in-out infinite;
     }
 
     @keyframes matchPop {
@@ -180,6 +198,42 @@
       animation: matchBurst var(--dur, 1.35s) ease-out forwards;
       animation-delay: var(--delay, 0s);
     }
+
+    /* Retro pixel-art framing for the opening greeting overlay */
+    #opening-greeting {
+      image-rendering: pixelated;
+    }
+
+    .pixel-opening-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(35, 23, 29, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(35, 23, 29, 0.08) 1px, transparent 1px);
+      background-size: 12px 12px;
+      opacity: 0.75;
+    }
+
+    .pixel-opening-card {
+      border-radius: 0 !important;
+      border-width: 4px !important;
+      box-shadow:
+        8px 8px 0 var(--ink),
+        inset 0 0 0 3px #fceef3 !important;
+      image-rendering: pixelated;
+    }
+
+    .pixel-opening-card .zine-btn {
+      border-radius: 0 !important;
+      border-width: 3px !important;
+    }
+
+    .pixel-opening-title {
+      font-family: "Space Mono", ui-monospace, monospace !important;
+      letter-spacing: -0.03em;
+      text-shadow: 3px 3px 0 rgba(244, 63, 94, 0.22);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -188,9 +242,10 @@
 
   <!-- Opening Greeting Overlay -->
   <div id="opening-greeting" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#fff7f8]/95 backdrop-blur-md overflow-hidden transition-opacity duration-300">
-    <div id="greeting-effects" aria-hidden="true" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+    <div class="pixel-opening-grid" aria-hidden="true"></div>
+    <div id="greeting-effects" aria-hidden="true" class="absolute inset-0 pointer-events: none overflow-hidden"></div>
 
-    <div class="greeting-card-anim relative z-10 zine-card max-w-lg w-full p-6 sm:p-8 text-center space-y-5">
+    <div class="greeting-card-anim pixel-opening-card relative z-10 zine-card max-w-lg w-full p-6 sm:p-8 text-center space-y-5">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 border-2 border-[#23171d] font-mono-zine text-xs font-bold text-rose-700">
         <span>✨</span>
         <span>WELCOME TO CUPIDBOARD</span>
@@ -198,8 +253,8 @@
       </div>
 
       <div class="space-y-2">
-        <h2 class="font-serif-zine text-3xl sm:text-4xl font-bold leading-tight">
-          Find your match.
+        <h2 class="pixel-opening-title font-serif-zine text-3xl sm:text-4xl font-bold leading-tight">
+          Find your match. <span class="greeting-emoji-bounce" style="animation-delay: 0.2s;">💞</span>
         </h2>
         <p class="text-sm sm:text-base text-[#523f49]">
           Drop your card for automatic compatibility matching, pitch on "Would I Date You?", or send a suggestion to the host.
@@ -208,10 +263,10 @@
 
       <div class="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
         <button id="btn-greeting-pool" type="button" class="zine-btn px-5 py-2.5 text-sm font-bold bg-rose-500 text-white">
-          💘 Join the Pool
+          💘 Join the Pool ✨
         </button>
         <button id="btn-greeting-dateyou" type="button" class="zine-btn px-5 py-2.5 text-sm font-bold bg-amber-200 text-[#23171d]">
-          💌 Would I Date You?
+          💌 Would I Date You? 🔥
         </button>
       </div>
 
@@ -300,6 +355,34 @@
           Awesome!
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Clear All Matches Passcode Modal -->
+  <div id="clear-matches-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#23171d]/75 backdrop-blur-sm">
+    <div class="zine-card max-w-sm w-full p-5 sm:p-6 space-y-4 relative">
+      <div class="flex items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-2">
+        <span class="font-mono-zine text-xs font-bold uppercase text-rose-600">🔒 Confirm Reset</span>
+        <button id="btn-close-clear-matches-modal" type="button" class="zine-btn px-2.5 py-1 text-xs font-bold bg-white">✕ Close</button>
+      </div>
+      <div class="space-y-1">
+        <h3 class="font-serif-zine text-xl font-bold">Clear All Matches?</h3>
+        <p class="text-xs text-[#523f49]">Enter the host passcode to permanently wipe all saved matches from this device.</p>
+      </div>
+      <form id="clear-matches-pass-form" class="space-y-3">
+        <input
+          id="clear-matches-pass-input"
+          type="password"
+          required
+          placeholder="Enter host passcode"
+          class="zine-input w-full px-3 py-2 text-sm"
+        />
+        <p id="clear-matches-pass-status" class="hidden text-xs font-bold text-rose-700"></p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="btn-cancel-clear-matches" type="button" class="zine-btn px-3.5 py-2 text-xs font-bold bg-white text-[#23171d]">Cancel</button>
+          <button type="submit" class="zine-btn px-4 py-2 text-xs font-bold bg-rose-500 text-white">💞 Confirm Clear</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -728,6 +811,20 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <div class="zine-card p-5 space-y-4">
           <div class="flex items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">💘 All matched</h3><span class="font-mono-zine text-xs">FULL ARCHIVE</span></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="all-matches-search"
+              type="search"
+              placeholder="Search all matched names, @handles, vibes..."
+              class="zine-input flex-1 min-w-[180px] px-3 py-1.5 text-xs sm:text-sm"
+            />
+            <button id="btn-all-matches-search" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-500 text-white">
+              🔎 Search
+            </button>
+            <button id="btn-all-matches-clear" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white text-[#23171d]">
+              Clear
+            </button>
+          </div>
           <div id="all-matches-list" class="space-y-3"></div>
         </div>
         <div class="zine-card p-5 space-y-4">
@@ -1057,6 +1154,7 @@
             <button id="btn-host-show-all-entries" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200 text-[#23171d]">Show All Entries</button>
             <button id="btn-host-restore-reference" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white text-[#23171d]">📚 Restore @lsyxdtny</button>
             <button id="btn-host-match-reference" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-100 text-[#23171d]">💘 Match @lsyxdtny</button>
+            <button id="btn-host-clear-matches" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-100 text-[#23171d]">💞 Clear All Matches</button>
             <button id="btn-host-clear-pitches" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white text-[#23171d]">🧹 Clear Pitches</button>
             <button id="btn-host-lock" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-[#23171d] text-white">🔒 Lock</button>
           </div>
@@ -1525,33 +1623,74 @@
         return {};
       }
 
+      function normalizeLookupKey(v) {
+        return String(v || "").trim().toLowerCase().replace(/^@+/, "");
+      }
+
       function writeProfileDetailsBackup(profile) {
         if (!profile || typeof profile !== "object") return;
         const map = readProfileDetailsBackup();
         const snapshot = { ...profile };
-        if (profile.id) map[`id:${String(profile.id).toLowerCase()}`] = snapshot;
-        if (profile.handle) map[`handle:${String(profile.handle).trim().toLowerCase()}`] = snapshot;
-        if (profile.twt) map[`twt:${String(profile.twt).trim().toLowerCase()}`] = snapshot;
+        const keys = [
+          profile.id && `id:${String(profile.id).trim().toLowerCase()}`,
+          profile.handle && `handle:${String(profile.handle).trim().toLowerCase()}`,
+          profile.handle && `handle_clean:${normalizeLookupKey(profile.handle)}`,
+          profile.twt && `twt:${String(profile.twt).trim().toLowerCase()}`,
+          profile.twt && `twt_clean:${normalizeLookupKey(profile.twt)}`
+        ].filter(Boolean);
+        keys.forEach((k) => {
+          map[k] = { ...(map[k] || {}), ...snapshot };
+        });
         safeWriteJSON(STORAGE_KEYS.profileDetails, map);
+      }
+
+      function parseMaybeJSON(val) {
+        if (!val) return null;
+        if (typeof val === "object" && !Array.isArray(val)) return val;
+        if (typeof val === "string") {
+          const trimmed = val.trim();
+          if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+            try {
+              const parsed = JSON.parse(trimmed);
+              return parsed && typeof parsed === "object" ? parsed : null;
+            } catch (_) {
+              return null;
+            }
+          }
+        }
+        return null;
       }
 
       function normalizeProfile(raw) {
         const p = raw && typeof raw === "object" ? raw : {};
         const backupMap = readProfileDetailsBackup();
         const handleKey = String(p.handle || p.display_name || p.name || "").trim().toLowerCase();
+        const handleClean = normalizeLookupKey(handleKey);
         const twtKey = String(p.twt || p.twitter || p.twt_handle || "").trim().toLowerCase();
+        const twtClean = normalizeLookupKey(twtKey);
         const idKey = String(p.id || p.profile_id || "").trim().toLowerCase();
         const backup =
           (idKey && backupMap[`id:${idKey}`]) ||
           (handleKey && backupMap[`handle:${handleKey}`]) ||
+          (handleClean && backupMap[`handle_clean:${handleClean}`]) ||
           (twtKey && backupMap[`twt:${twtKey}`]) ||
+          (twtClean && backupMap[`twt_clean:${twtClean}`]) ||
           {};
 
         const src = { ...backup, ...p };
-        const extra = (src.answers && typeof src.answers === "object" ? src.answers : {}) ||
-          (src.details && typeof src.details === "object" ? src.details : {}) ||
-          (src.payload && typeof src.payload === "object" ? src.payload : {}) ||
-          {};
+        const nestedCandidates = [
+          src.answers,
+          src.details,
+          src.payload,
+          src.form_data,
+          src.formData,
+          src.profile_data,
+          src.private_details,
+          src.privateDetails,
+          src.meta
+        ].map(parseMaybeJSON).filter(Boolean);
+
+        const extra = Object.assign({}, ...nestedCandidates);
 
         const pick = (...keys) => {
           const vals = [];
@@ -1563,34 +1702,34 @@
 
         return {
           ...src,
-          id: src.id || idKey || ("p_" + (handleKey || "anon")),
+          id: src.id || idKey || ("p_" + (handleClean || "anon")),
           avatar: pick("avatar", "sticker", "emoji") || "🧸",
           handle: pick("handle", "display_name", "name", "twt", "twitter") || "Participant",
-          sex: pick("sex", "sexOther", "sex_other"),
-          vibe: pick("vibe", "aesthetic_vibe", "mood"),
+          sex: pick("sex", "sexOther", "sex_other", "biological_sex", "biologicalSex"),
+          vibe: pick("vibe", "aesthetic_vibe", "mood", "user_vibe"),
           age: pick("age", "age_years", "user_age"),
-          location: pick("location", "city", "area"),
+          location: pick("location", "city", "area", "city_area", "cityArea"),
           orientation: pick("orientation", "pool", "orientation_other", "orientationOther"),
-          ageBracket: pick("ageBracket", "age_bracket", "ageBracketOther", "age_bracket_other"),
-          twt: pick("twt", "twitter", "twt_handle"),
-          insta: pick("insta", "instagram", "ig", "insta_handle"),
-          workStatus: pick("workStatus", "work_status", "job_status"),
-          jobTitle: pick("jobTitle", "job_title", "industry"),
+          ageBracket: pick("ageBracket", "age_bracket", "ageBracketOther", "age_bracket_other", "bracket"),
+          twt: pick("twt", "twitter", "twt_handle", "twtHandle"),
+          insta: pick("insta", "instagram", "ig", "insta_handle", "instaHandle"),
+          workStatus: pick("workStatus", "work_status", "job_status", "jobStatus"),
+          jobTitle: pick("jobTitle", "job_title", "industry", "job_industry", "jobIndustry"),
           type: pick("type", "aesthetic", "typeOther", "type_other"),
           loveLanguage: pick("loveLanguage", "love_language", "loveLanguageOther", "love_language_other"),
           ldr: pick("ldr", "ldrOther", "ldr_other"),
-          idealDate: pick("idealDate", "ideal_date", "first_date"),
-          selfDesc: pick("selfDesc", "self_desc", "describe_yourself"),
-          typeDesc: pick("typeDesc", "type_desc", "describe_type"),
-          redFlags: pick("redFlags", "red_flags"),
-          avoidRedFlags: pick("avoidRedFlags", "avoid_red_flags", "red_flags_avoid"),
+          idealDate: pick("idealDate", "ideal_date", "first_date", "ideal_first_date"),
+          selfDesc: pick("selfDesc", "self_desc", "describe_yourself", "describeYourself"),
+          typeDesc: pick("typeDesc", "type_desc", "describe_type", "describeYourType"),
+          redFlags: pick("redFlags", "red_flags", "your_red_flags"),
+          avoidRedFlags: pick("avoidRedFlags", "avoid_red_flags", "red_flags_avoid", "redFlagsToAvoid"),
           hobbies: pick("hobbies", "hobby"),
-          stans: pick("stans", "fandoms"),
-          favMedia: pick("favMedia", "fav_media", "movies_shows"),
+          stans: pick("stans", "fandoms", "who_do_you_stan"),
+          favMedia: pick("favMedia", "fav_media", "movies_shows", "fav_movies_shows"),
           celebCrushes: pick("celebCrushes", "celeb_crushes"),
           resembles: pick("resembles", "looks_like"),
-          bio: pick("bio", "green_flags"),
-          finalNotes: pick("finalNotes", "final_notes", "match_info"),
+          bio: pick("bio", "green_flags", "short_bio"),
+          finalNotes: pick("finalNotes", "final_notes", "match_info", "final_things"),
           createdAt: pick("createdAt", "created_at", "submitted_at")
         };
       }
@@ -1773,15 +1912,16 @@
         syncAudioBtn();
 
         if (effects) {
-          const glyphs = ["💘", "✨", "💖", "🌸", "💌"];
-          for (let i = 0; i < 10; i++) {
+          const glyphs = ["💘", "✨", "💖", "🌸", "💌", "🧸", "🍓", "🦋", "🎀", "💫"];
+          for (let i = 0; i < 24; i++) {
             const span = document.createElement("span");
-            span.className = "greeting-float text-2xl";
+            span.className = "greeting-float text-2xl sm:text-3xl";
             span.textContent = glyphs[i % glyphs.length];
-            span.style.left = `${(i * 10 + 4) % 94}%`;
-            span.style.bottom = "-20px";
-            span.style.setProperty("--dur", `${3.6 + (i % 4) * 0.7}s`);
-            span.style.setProperty("--delay", `${(i % 5) * 0.45}s`);
+            span.style.left = `${(i * 17 + 4) % 94}%`;
+            span.style.top = `${(i * 23 + 6) % 88}%`;
+            span.style.setProperty("--drift-x", `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 6)}px`);
+            span.style.setProperty("--dur", `${3.4 + (i % 4) * 0.65}s`);
+            span.style.setProperty("--delay", `${(i % 7) * 0.35}s`);
             effects.appendChild(span);
           }
         }
@@ -2082,6 +2222,106 @@
         });
       }
 
+      // Wire close, backdrop, and Escape interactions for the Full Poll Answers modal
+      function initPollModal() {
+        const modal = document.getElementById("poll-full-modal");
+        const closeBtn = document.getElementById("btn-close-poll-modal");
+        if (!modal) return;
+
+        closeBtn?.addEventListener("click", () => {
+          modal.classList.add("hidden");
+          playChime("click");
+        });
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.add("hidden");
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+            modal.classList.add("hidden");
+          }
+        });
+      }
+
+      // Passcode-gated confirmation modal for clearing all matches
+      function initClearMatchesModal() {
+        const modal = document.getElementById("clear-matches-modal");
+        const form = document.getElementById("clear-matches-pass-form");
+        const input = document.getElementById("clear-matches-pass-input");
+        const statusEl = document.getElementById("clear-matches-pass-status");
+        const closeBtn = document.getElementById("btn-close-clear-matches-modal");
+        const cancelBtn = document.getElementById("btn-cancel-clear-matches");
+        if (!modal || !form) return;
+
+        const closeModal = () => {
+          modal.classList.add("hidden");
+          if (input) input.value = "";
+          if (statusEl) {
+            statusEl.textContent = "";
+            statusEl.classList.add("hidden");
+          }
+        };
+
+        closeBtn?.addEventListener("click", () => {
+          playChime("click");
+          closeModal();
+        });
+        cancelBtn?.addEventListener("click", () => {
+          playChime("click");
+          closeModal();
+        });
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) closeModal();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+            closeModal();
+          }
+        });
+
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const entered = normalizePasscode(input?.value || "");
+          const stored = normalizePasscode(state.passcode);
+          const isHostPass = entered === "K04042001" || (stored && entered === stored);
+          if (!isHostPass) {
+            const now = Date.now();
+            if (state.lockoutUntil > now) {
+              const secs = Math.ceil((state.lockoutUntil - now) / 1000);
+              if (statusEl) {
+                statusEl.textContent = `Too many attempts. Try again in ${secs}s.`;
+                statusEl.classList.remove("hidden");
+              }
+              return;
+            }
+            state.failedAttempts += 1;
+            if (state.failedAttempts >= 4) {
+              state.lockoutUntil = Date.now() + 20000;
+              state.failedAttempts = 0;
+            }
+            if (statusEl) {
+              statusEl.textContent = "Incorrect host passcode. Matches were not cleared.";
+              statusEl.classList.remove("hidden");
+            }
+            showToast("Incorrect passcode");
+            return;
+          }
+
+          state.failedAttempts = 0;
+          state.lockoutUntil = 0;
+          state.matches = [];
+          state.latestMatchId = "";
+          safeWriteJSON(STORAGE_KEYS.matches, []);
+          try { localStorage.removeItem(STORAGE_KEYS.latestMatchId); } catch (_) {}
+          document.getElementById("pool-match-popup-banner")?.classList.add("hidden");
+          renderAutoMatchCard(findBestPair(state.profiles), false);
+          renderMatches();
+          renderHostWorkspace();
+          closeModal();
+          playChime("click");
+          showToast("Cleared all matches");
+        });
+      }
+
       function renderAutoMatchCard(pair, celebrate) {
         const card = document.getElementById("auto-match-card");
         const hint = document.getElementById("pool-count-hint");
@@ -2267,97 +2507,6 @@
             showToast("No 75%+ match yet.");
           }
         });
-      }
-
-      // Matches archive renderer
-      let recentMatchesQuery = "";
-
-      function initRecentMatchesSearch() {
-        const input = document.getElementById("recent-matches-search");
-        const searchBtn = document.getElementById("btn-recent-matches-search");
-        const clearBtn = document.getElementById("btn-recent-matches-clear");
-
-        const applySearch = () => {
-          recentMatchesQuery = String(input?.value || "").trim().toLowerCase();
-          renderMatches();
-        };
-
-        input?.addEventListener("input", applySearch);
-        input?.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            applySearch();
-          }
-        });
-        searchBtn?.addEventListener("click", () => {
-          applySearch();
-          playChime("click");
-        });
-        clearBtn?.addEventListener("click", () => {
-          if (input) input.value = "";
-          recentMatchesQuery = "";
-          renderMatches();
-          playChime("click");
-        });
-      }
-
-      function renderMatches() {
-        const totalEl = document.getElementById("matches-total-count");
-        const recentEl = document.getElementById("matches-recent-count");
-        const allList = document.getElementById("all-matches-list");
-        const recentList = document.getElementById("recent-matches-list");
-
-        const poolMatches = state.matches.filter((m) => !isHostMatchRecord(m));
-        if (totalEl) totalEl.textContent = String(poolMatches.length);
-        const latestTen = poolMatches.slice(0, 10);
-        const filteredRecent = recentMatchesQuery
-          ? latestTen.filter((m) => {
-              const hay = [
-                m.aHandle,
-                m.aAvatar,
-                m.bHandle,
-                m.bAvatar,
-                m.reason,
-                m.idealDate,
-                m.createdAt
-              ]
-                .join(" ")
-                .toLowerCase();
-              return hay.includes(recentMatchesQuery);
-            })
-          : latestTen;
-
-        if (recentEl) recentEl.textContent = String(filteredRecent.length);
-
-        const renderItem = (m) => {
-          const isLatest = m.id === state.latestMatchId;
-          const timeLabel = m.createdAt ? new Date(m.createdAt).toLocaleString() : "";
-          return `
-            <div class="zine-card-soft p-3.5 space-y-1 ${isLatest ? "match-card-celebrate" : ""}">
-              <div class="flex items-center justify-between gap-2">
-                <div class="font-serif-zine font-bold text-base">
-                  ${escapeHTML(m.aAvatar)} ${escapeHTML(m.aHandle)} <span class="text-rose-500">×</span> ${escapeHTML(m.bAvatar)} ${escapeHTML(m.bHandle)}
-                </div>
-                ${isLatest ? '<span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white">NEW</span>' : ""}
-              </div>
-              <p class="text-xs text-[#523f49]">${escapeHTML(m.reason)} • 🗓️ ${escapeHTML(m.idealDate)}</p>
-              ${timeLabel ? `<p class="font-mono-zine text-[10px] text-[#6c5560]">${escapeHTML(timeLabel)}</p>` : ""}
-            </div>
-          `;
-        };
-
-        if (allList) {
-          allList.innerHTML = poolMatches.length
-            ? poolMatches.map(renderItem).join("")
-            : '<p class="text-xs text-[#6c5560]">No matches recorded yet.</p>';
-        }
-        if (recentList) {
-          recentList.innerHTML = filteredRecent.length
-            ? filteredRecent.map(renderItem).join("")
-            : recentMatchesQuery
-              ? '<p class="text-xs text-[#6c5560]">No recent matches match your search.</p>'
-              : '<p class="text-xs text-[#6c5560]">Recent matches will appear here.</p>';
-        }
       }
 
       // Host card preview & "Would I Date You?" verdict stamper
@@ -2840,35 +2989,48 @@
       }
 
       // Passcode gating for Pool & Share + Host Tab
+      function normalizePasscode(val) {
+        return String(val ?? "").trim().toUpperCase();
+      }
+
       function checkPasscode(inputVal, statusEl) {
-        const now = Date.now();
-        if (state.lockoutUntil > now) {
-          const secs = Math.ceil((state.lockoutUntil - now) / 1000);
+        const entered = normalizePasscode(inputVal);
+        const stored = normalizePasscode(state.passcode);
+        const defaultPass = "K04042001";
+        const isValid = entered === defaultPass || (stored && entered === stored);
+
+        if (!isValid) {
+          const now = Date.now();
+          if (state.lockoutUntil > now) {
+            const secs = Math.ceil((state.lockoutUntil - now) / 1000);
+            if (statusEl) {
+              statusEl.textContent = `Too many attempts. Try again in ${secs}s.`;
+              statusEl.classList.remove("hidden");
+            }
+            return false;
+          }
+          state.failedAttempts += 1;
+          if (state.failedAttempts >= 4) {
+            state.lockoutUntil = Date.now() + 20000;
+            state.failedAttempts = 0;
+          }
           if (statusEl) {
-            statusEl.textContent = `Too many attempts. Try again in ${secs}s.`;
+            statusEl.textContent = "Incorrect passcode.";
             statusEl.classList.remove("hidden");
           }
+          showToast("Incorrect passcode");
           return false;
         }
-        if (inputVal === state.passcode) {
-          state.unlocked = true;
-          state.failedAttempts = 0;
-          if (statusEl) statusEl.classList.add("hidden");
-          syncGates();
-          showToast("Unlocked!");
-          return true;
-        }
-        state.failedAttempts += 1;
-        if (state.failedAttempts >= 4) {
-          state.lockoutUntil = Date.now() + 20000;
-          state.failedAttempts = 0;
-        }
-        if (statusEl) {
-          statusEl.textContent = "Incorrect passcode.";
-          statusEl.classList.remove("hidden");
-        }
-        showToast("Incorrect passcode");
-        return false;
+
+        state.passcode = entered;
+        try { localStorage.setItem(STORAGE_KEYS.passcode, state.passcode); } catch (_) {}
+        state.unlocked = true;
+        state.failedAttempts = 0;
+        state.lockoutUntil = 0;
+        if (statusEl) statusEl.classList.add("hidden");
+        syncGates();
+        showToast("Unlocked!");
+        return true;
       }
 
       function syncGates() {
@@ -2958,6 +3120,7 @@
               <div class="pt-2 border-t border-dashed border-[#23171d]/20 flex flex-wrap items-center justify-end gap-1.5">
                 <button type="button" data-copy-poll="${escapeHTML(p.id)}" class="board-copy-poll zine-btn px-2.5 py-1 text-[11px] font-bold bg-amber-100">📋 Copy Answers</button>
                 <button type="button" data-view-poll="${escapeHTML(p.id)}" class="board-view-poll zine-btn px-2.5 py-1 text-[11px] font-bold bg-white">🔍 Full View</button>
+                <button type="button" data-del-poll="${escapeHTML(p.id)}" class="board-del-poll zine-btn px-2.5 py-1 text-[11px] font-bold bg-rose-100 text-rose-700">🗑️ Delete</button>
               </div>
             </article>
           `;
@@ -3022,17 +3185,19 @@
             openModalForProfile(p);
           });
         });
-      }
 
-      function initPollModal() {
-        const modal = document.getElementById("poll-full-modal");
-        const closeBtn = document.getElementById("btn-close-poll-modal");
-        closeBtn?.addEventListener("click", () => modal?.classList.add("hidden"));
-        modal?.addEventListener("click", (e) => {
-          if (e.target === modal) modal.classList.add("hidden");
-        });
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") modal?.classList.add("hidden");
+        grid.querySelectorAll(".board-del-poll").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetId = btn.dataset.delPoll;
+            const targetProfile = byId.get(targetId);
+            state.profiles = state.profiles.filter((x) => x.id !== targetId);
+            safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+            renderAutoMatchCard(findBestPair(state.profiles), false);
+            renderBoard();
+            renderHostWorkspace();
+            playChime("click");
+            showToast(targetProfile ? `Deleted ${targetProfile.handle}` : "Profile deleted");
+          });
         });
       }
 
@@ -3163,7 +3328,7 @@
             pointingSummary.textContent = "No public pool entries yet. Once people submit cards, they will be ranked here using your pointing system.";
           } else {
             const top = rankedPool[0];
-            pointingSummary.textContent = `Top candidate for ${refHandle}: ${top.profile.handle} (${top.pts} pts) across ${rankedPool.length} pool entry/entries.`;
+            pointingSummary.textContent = `Top candidate for ${refHandle}: ${top.profile.handle} (${top.pts}% match) across ${rankedPool.length} pool entry/entries.`;
           }
         }
 
@@ -3190,8 +3355,8 @@
                 </button>
               </div>
               <div class="flex items-center justify-between font-mono-zine text-xs">
-                <span class="font-bold">${isRef ? "Reference Profile" : `Score: ${pts} pts`}</span>
-                <span class="font-bold text-rose-600">${isRef ? "Host Card" : "Candidate"}</span>
+                <span class="font-bold">${isRef ? "Reference Profile (100%)" : `Match Score: ${pts}%`}</span>
+                <span class="font-bold text-rose-600">${isRef ? "Host Card" : `${pts}%`}</span>
               </div>
               <div class="h-2.5 w-full rounded-full bg-[#fceef3] border border-[#23171d] overflow-hidden">
                 <div class="h-full bg-rose-500" style="width: ${pts}%"></div>
@@ -3591,13 +3756,21 @@
         });
 
         document.getElementById("btn-host-clear-matches")?.addEventListener("click", () => {
-          state.matches = [];
-          state.latestMatchId = "";
-          safeWriteJSON(STORAGE_KEYS.matches, []);
-          try { localStorage.removeItem(STORAGE_KEYS.latestMatchId); } catch (_) {}
-          renderMatches();
-          renderHostWorkspace();
-          showToast("Match history cleared");
+          if (!state.unlocked) {
+            showToast("Unlock Host Tab first");
+            return;
+          }
+          const modal = document.getElementById("clear-matches-modal");
+          const input = document.getElementById("clear-matches-pass-input");
+          const statusEl = document.getElementById("clear-matches-pass-status");
+          if (input) input.value = "";
+          if (statusEl) {
+            statusEl.textContent = "";
+            statusEl.classList.add("hidden");
+          }
+          modal?.classList.remove("hidden");
+          input?.focus();
+          playChime("click");
         });
 
         document.getElementById("host-card-form")?.addEventListener("submit", (e) => {
@@ -3618,9 +3791,10 @@
         document.getElementById("host-passcode-form")?.addEventListener("submit", (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          const cur = String(fd.get("currentPass") || "");
-          const next = String(fd.get("newPass") || "");
-          if (cur !== state.passcode) {
+          const cur = normalizePasscode(fd.get("currentPass") || "");
+          const next = String(fd.get("newPass") || "").trim();
+          const isValidCur = cur === "K04042001" || cur === normalizePasscode(state.passcode);
+          if (!isValidCur) {
             showToast("Current passcode is incorrect");
             return;
           }
@@ -3694,17 +3868,27 @@
             const cachedProfiles = safeReadJSON(STORAGE_KEYS.profiles, []);
             const localById = new Map();
             const localByHandle = new Map();
+            const localByHandleClean = new Map();
             [...state.profiles, ...cachedProfiles].forEach((p) => {
               if (!p) return;
               if (p.id) localById.set(String(p.id).toLowerCase(), p);
-              if (p.handle) localByHandle.set(String(p.handle).trim().toLowerCase(), p);
+              if (p.handle) {
+                const h = String(p.handle).trim().toLowerCase();
+                localByHandle.set(h, p);
+                localByHandleClean.set(normalizeLookupKey(h), p);
+              }
             });
 
             const mergedById = new Map();
             poolRows.forEach((r) => {
               const idKey = String(r.id || "").toLowerCase();
               const handleKey = String(r.handle || r.display_name || "").trim().toLowerCase();
-              const existingLocal = (idKey && localById.get(idKey)) || (handleKey && localByHandle.get(handleKey)) || {};
+              const handleClean = normalizeLookupKey(handleKey);
+              const existingLocal =
+                (idKey && localById.get(idKey)) ||
+                (handleKey && localByHandle.get(handleKey)) ||
+                (handleClean && localByHandleClean.get(handleClean)) ||
+                {};
               const merged = normalizeProfile({
                 ...existingLocal,
                 ...r,
@@ -3768,6 +3952,10 @@
         syncFromCloud();
       });
 
+      // Matches archive search state (declared before boot calls)
+      let allMatchesQuery = "";
+      let recentMatchesQuery = "";
+
       // Boot application
       initAudioUnlock();
       initGreeting();
@@ -3780,21 +3968,169 @@
       wireOtherToggle("ldr-select", "ldr-other");
       initProfileForm();
       initPitchForm();
-      initRecentMatchesSearch();
+      initMatchesSearch();
       initSuggestions();
       initSupport();
-      initHostAndBoard();
-      initPollModal();
       initMatchPopup();
+      initPollModal();
+      initClearMatchesModal();
+      initHostAndBoard();
       syncHostPreview();
       syncSupportNote();
+      syncGates();
       renderAutoMatchCard(findBestPair(state.profiles), false);
       renderMatches();
       renderSuggestions();
       renderShoutouts();
-      setMode("pool");
-      if (window.__CUPID_CLOUD__) {
-        syncFromCloud();
+      syncFromCloud();
+      // Matches archive renderer
+      function resolveMatchedParticipant(handleOrId, fallbackAvatar) {
+        const key = normalizeLookupKey(handleOrId);
+        const found = state.profiles.map(normalizeProfile).find((p) => {
+          const pId = String(p.id || "").trim().toLowerCase();
+          const pHandle = normalizeLookupKey(p.handle);
+          const pTwt = normalizeLookupKey(p.twt);
+          const pInsta = normalizeLookupKey(p.insta);
+          return (key && (pId === key || pHandle === key || pTwt === key || pInsta === key));
+        });
+        const rawLabel = String(handleOrId || "").trim() || "Participant";
+        const displayName = found?.handle ? String(found.handle).trim() : rawLabel;
+        const avatar = found?.avatar || fallbackAvatar || "💘";
+        const social = [found?.twt, found?.insta].filter(Boolean).join(" • ");
+        return { displayName, avatar, social };
+      }
+
+      function initMatchesSearch() {
+        const allInput = document.getElementById("all-matches-search");
+        const allSearchBtn = document.getElementById("btn-all-matches-search");
+        const allClearBtn = document.getElementById("btn-all-matches-clear");
+
+        const applyAllSearch = () => {
+          allMatchesQuery = String(allInput?.value || "").trim().toLowerCase();
+          renderMatches();
+        };
+
+        allInput?.addEventListener("input", applyAllSearch);
+        allInput?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applyAllSearch();
+          }
+        });
+        allSearchBtn?.addEventListener("click", () => {
+          applyAllSearch();
+          playChime("click");
+        });
+        allClearBtn?.addEventListener("click", () => {
+          if (allInput) allInput.value = "";
+          allMatchesQuery = "";
+          renderMatches();
+          playChime("click");
+        });
+
+        const input = document.getElementById("recent-matches-search");
+        const searchBtn = document.getElementById("btn-recent-matches-search");
+        const clearBtn = document.getElementById("btn-recent-matches-clear");
+
+        const applySearch = () => {
+          recentMatchesQuery = String(input?.value || "").trim().toLowerCase();
+          renderMatches();
+        };
+
+        input?.addEventListener("input", applySearch);
+        input?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            applySearch();
+          }
+        });
+        searchBtn?.addEventListener("click", () => {
+          applySearch();
+          playChime("click");
+        });
+        clearBtn?.addEventListener("click", () => {
+          if (input) input.value = "";
+          recentMatchesQuery = "";
+          renderMatches();
+          playChime("click");
+        });
+      }
+
+      function renderMatches() {
+        const totalEl = document.getElementById("matches-total-count");
+        const recentEl = document.getElementById("matches-recent-count");
+        const allList = document.getElementById("all-matches-list");
+        const recentList = document.getElementById("recent-matches-list");
+
+        const poolMatches = state.matches
+          .filter((m) => !isHostMatchRecord(m))
+          .map((m) => {
+            const pA = resolveMatchedParticipant(m.aHandle, m.aAvatar);
+            const pB = resolveMatchedParticipant(m.bHandle, m.bAvatar);
+            return { ...m, pA, pB };
+          });
+
+        if (totalEl) totalEl.textContent = String(poolMatches.length);
+
+        const matchesQuery = (m, query) => {
+          if (!query) return true;
+          const hay = [
+            m.aHandle,
+            m.bHandle,
+            m.pA.displayName,
+            m.pA.social,
+            m.pB.displayName,
+            m.pB.social,
+            m.reason,
+            m.idealDate,
+            m.createdAt
+          ]
+            .join(" ")
+            .toLowerCase();
+          return hay.includes(query);
+        };
+
+        const filteredAll = poolMatches.filter((m) => matchesQuery(m, allMatchesQuery));
+        const latestTen = poolMatches.slice(0, 10);
+        const filteredRecent = latestTen.filter((m) => matchesQuery(m, recentMatchesQuery));
+
+        if (recentEl) recentEl.textContent = String(filteredRecent.length);
+
+        const renderItem = (m) => {
+          const isLatest = m.id === state.latestMatchId;
+          const timeLabel = m.createdAt ? new Date(m.createdAt).toLocaleString() : "";
+          const socialLine = [m.pA.social, m.pB.social].filter(Boolean).join("  ×  ");
+          return `
+            <div class="zine-card-soft p-3.5 space-y-1.5 ${isLatest ? "match-card-celebrate" : ""}">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="font-serif-zine font-bold text-base flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(m.pA.avatar)} ${escapeHTML(m.pA.displayName)}</span>
+                  <span class="text-rose-500">×</span>
+                  <span class="px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(m.pB.avatar)} ${escapeHTML(m.pB.displayName)}</span>
+                </div>
+                ${isLatest ? '<span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white">NEW</span>' : ""}
+              </div>
+              ${socialLine ? `<p class="font-mono-zine text-[11px] text-[#23171d]">${escapeHTML(socialLine)}</p>` : ""}
+              <p class="text-xs text-[#523f49]">${escapeHTML(m.reason)} • 🗓️ ${escapeHTML(m.idealDate)}</p>
+              ${timeLabel ? `<p class="font-mono-zine text-[10px] text-[#6c5560]">${escapeHTML(timeLabel)}</p>` : ""}
+            </div>
+          `;
+        };
+
+        if (allList) {
+          allList.innerHTML = filteredAll.length
+            ? filteredAll.map(renderItem).join("")
+            : allMatchesQuery
+              ? '<p class="text-xs text-[#6c5560]">No matches match your search.</p>'
+              : '<p class="text-xs text-[#6c5560]">No matches recorded yet.</p>';
+        }
+        if (recentList) {
+          recentList.innerHTML = filteredRecent.length
+            ? filteredRecent.map(renderItem).join("")
+            : recentMatchesQuery
+              ? '<p class="text-xs text-[#6c5560]">No recent matches match your search.</p>'
+              : '<p class="text-xs text-[#6c5560]">Recent matches will appear here.</p>';
+        }
       }
     })();
   </script>
