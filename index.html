@@ -4166,11 +4166,6 @@
       let allMatchesQuery = "";
       let recentMatchesQuery = "";
 
-      function checkPasscode(inputVal, statusEl) {
-        const entered = normalizePasscode(inputVal);
-        const stored = normalizePasscode(state.passcode);
-        const defaultPass = "K04042001";
-        const isValid = entered === defaultPass || (stored && entered === stored);
       // Boot application
       initAudioUnlock();
       initGreeting();
