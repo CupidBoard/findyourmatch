@@ -243,7 +243,7 @@
   <!-- Opening Greeting Overlay -->
   <div id="opening-greeting" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#fff7f8]/95 backdrop-blur-md overflow-hidden transition-opacity duration-300">
     <div class="pixel-opening-grid" aria-hidden="true"></div>
-    <div id="greeting-effects" aria-hidden="true" class="absolute inset-0 pointer-events: none overflow-hidden"></div>
+    <div id="greeting-effects" aria-hidden="true" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
 
     <div class="greeting-card-anim pixel-opening-card relative z-10 zine-card max-w-lg w-full p-6 sm:p-8 text-center space-y-5">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 border-2 border-[#23171d] font-mono-zine text-xs font-bold text-rose-700">
@@ -1374,10 +1374,14 @@
         audioEnabled: "cupidboard_audio_v1",
         musicEnabled: "cupidboard_music_v1",
         customQr: "cupidboard_custom_qr_v1",
+        qrBlocklist: "cupidboard_qr_blocklist_v1",
         profileDetails: "cupidboard_profile_details_v1",
         latestMatchId: "cupidboard_latest_match_id_v1",
         deletedProfileIds: "cupidboard_deleted_profile_ids_v1"
       };
+
+      // In-memory fallback when localStorage is blocked or full in embedded previews
+      const memoryStorageFallback = new Map();
 
       // Web Audio chime synthesizer & soft lo-fi ambient loop
       let audioEnabled = localStorage.getItem(STORAGE_KEYS.audioEnabled) !== "0";
@@ -1578,15 +1582,21 @@
       function safeReadJSON(key, fallback) {
         try {
           const raw = localStorage.getItem(key);
-          if (!raw) return fallback;
-          const parsed = JSON.parse(raw);
-          return parsed ?? fallback;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed !== null && parsed !== undefined) return parsed;
+          }
         } catch (_) {
-          return fallback;
+          // Fall through to in-memory cache
         }
+        if (memoryStorageFallback.has(key)) {
+          return memoryStorageFallback.get(key);
+        }
+        return fallback;
       }
 
       function safeWriteJSON(key, value) {
+        memoryStorageFallback.set(key, value);
         try {
           localStorage.setItem(key, JSON.stringify(value));
           return true;
@@ -1862,7 +1872,7 @@
 
       // Application state
       const state = {
-        profiles: safeReadJSON(STORAGE_KEYS.profiles, []),
+        profiles: safeReadJSON(STORAGE_KEYS.profiles, []).filter((p) => !isProfileDeleted(p)),
         matches: safeReadJSON(STORAGE_KEYS.matches, []),
         pitches: safeReadJSON(STORAGE_KEYS.pitches, []),
         suggestions: safeReadJSON(STORAGE_KEYS.suggestions, []),
@@ -2487,6 +2497,9 @@
           safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
           writeProfileDetailsBackup(profile);
           const cloud = window.__CUPID_CLOUD__;
+          if (cloud?.saveProfile) {
+            Promise.resolve(cloud.saveProfile(profile)).catch(() => {});
+          }
           if (cloud?.savePrivateProfileDetails) {
             Promise.resolve(cloud.savePrivateProfileDetails(profile)).catch(() => {});
           }
@@ -4108,6 +4121,10 @@
 
             state.profiles = Array.from(mergedById.values());
             safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+          } else if (state.profiles.length) {
+            // Preserve locally saved entries when cloud returns empty
+            state.profiles = state.profiles.filter((p) => !isProfileDeleted(p)).map(normalizeProfile);
+            safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
           }
 
           if (Array.isArray(matchRows) && matchRows.length) {
@@ -4149,6 +4166,11 @@
       let allMatchesQuery = "";
       let recentMatchesQuery = "";
 
+      function checkPasscode(inputVal, statusEl) {
+        const entered = normalizePasscode(inputVal);
+        const stored = normalizePasscode(state.passcode);
+        const defaultPass = "K04042001";
+        const isValid = entered === defaultPass || (stored && entered === stored);
       // Boot application
       initAudioUnlock();
       initGreeting();
