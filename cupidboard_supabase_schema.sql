@@ -1,44 +1,37 @@
+-- 1. Table
+create table if not exists public.suggestions (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  message text not null
+);
 
--- Change the shared host passcode without creating a separate Supabase Auth account.
-create or replace function public.cupidboard_host_change_passcode(
-  p_current_passcode text,
-  p_new_passcode text
-)
-returns boolean
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare
-  stored_hash text;
+-- 2. Message length check constraint (1 to 1000 chars, trimmed)
+do $$
 begin
-  if p_new_passcode is null or length(p_new_passcode) < 4 then
-    raise exception 'New passcode must contain at least 4 characters';
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'suggestions_message_length_check'
+      and conrelid = 'public.suggestions'::regclass
+  ) then
+    alter table public.suggestions
+      add constraint suggestions_message_length_check
+      check (char_length(btrim(message)) between 1 and 1000);
   end if;
-
-  select passcode_hash into stored_hash
-  from public.cupidboard_host_config
-  where config_key = 'main'
-  for update;
-
-  if stored_hash is null or p_current_passcode is null
-     or stored_hash <> extensions.crypt(p_current_passcode, stored_hash) then
-    raise exception 'Invalid current host passcode' using errcode = '28000';
-  end if;
-
-  update public.cupidboard_host_config
-     set passcode_hash = extensions.crypt(p_new_passcode, extensions.gen_salt('bf')),
-         updated_at = now()
-   where config_key = 'main';
-
-  return true;
-end;
+end
 $$;
 
-revoke all on function public.cupidboard_host_list_profiles(text) from public;
-revoke all on function public.cupidboard_host_change_passcode(text, text) from public;
-grant execute on function public.cupidboard_host_list_profiles(text) to anon, authenticated;
-grant execute on function public.cupidboard_host_change_passcode(text, text) to anon, authenticated;
+-- 3. Enable Row Level Security
+alter table public.suggestions enable row level security;
 
--- PostgREST schema cache refresh
-notify pgrst, 'reload schema';
+-- 4. Explicit privileges: anon can insert only (no read/update/delete)
+revoke all on table public.suggestions from anon, authenticated;
+grant insert on table public.suggestions to anon;
+
+-- 5. RLS insert policy for anon
+drop policy if exists allow_public_insert_suggestions on public.suggestions;
+create policy allow_public_insert_suggestions
+  on public.suggestions
+  for insert
+  to anon
+  with check (char_length(btrim(message)) between 1 and 1000);
