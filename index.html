@@ -1277,6 +1277,21 @@
           <div id="host-profiles-list" class="space-y-2.5"></div>
         </div>
 
+        <!-- Manage Recorded Matches (Host Tab) -->
+        <div class="zine-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Match Archive</span>
+              <h3 class="font-serif-zine text-xl font-bold">Manage Matches</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="host-matches-search" type="search" placeholder="Filter matches by @handle or vibe..." class="zine-input px-3 py-1.5 text-xs sm:text-sm w-full sm:w-60" />
+              <span id="host-matches-badge" class="font-mono-zine text-xs px-2.5 py-1 rounded-full bg-rose-100 border border-[#23171d]">0 matches</span>
+            </div>
+          </div>
+          <div id="host-matches-list" class="space-y-2.5"></div>
+        </div>
+
         <div class="zine-card p-5 sm:p-6 space-y-3">
           <h3 class="font-serif-zine text-xl font-bold">Moderate Suggestions</h3>
           <div id="host-suggestions-list" class="space-y-2.5"></div>
@@ -1359,9 +1374,9 @@
         audioEnabled: "cupidboard_audio_v1",
         musicEnabled: "cupidboard_music_v1",
         customQr: "cupidboard_custom_qr_v1",
-        qrBlocklist: "cupidboard_qr_blocklist_v1",
+        profileDetails: "cupidboard_profile_details_v1",
         latestMatchId: "cupidboard_latest_match_id_v1",
-        profileDetails: "cupidboard_profile_details_v1"
+        deletedProfileIds: "cupidboard_deleted_profile_ids_v1"
       };
 
       // Web Audio chime synthesizer & soft lo-fi ambient loop
@@ -1736,14 +1751,14 @@
 
       function renderFieldValue(value) {
         if (!hasMeaningfulValue(value)) {
-          return '<span class="italic text-[#8c7580]">Not provided</span>';
+          return '<span class="text-[#8c7580]">—</span>';
         }
         return escapeHTML(String(value).trim());
       }
 
       function buildFullAnswersText(rawProfile) {
         const p = normalizeProfile(rawProfile);
-        const orEmpty = (v) => (hasMeaningfulValue(v) ? String(v).trim() : "Not provided");
+        const orEmpty = (v) => (hasMeaningfulValue(v) ? String(v).trim() : "—");
         return [
           `Sticker Avatar: ${orEmpty(p.avatar)}`,
           `Display Name / @: ${orEmpty(p.handle)}`,
@@ -1772,7 +1787,7 @@
           `Resembles: ${orEmpty(p.resembles)}`,
           `Short Bio / Green Flags: ${orEmpty(p.bio)}`,
           `Final Notes: ${orEmpty(p.finalNotes)}`,
-          `Submitted: ${p.createdAt ? new Date(p.createdAt).toLocaleString() : "Not provided"}`
+          `Submitted: ${p.createdAt ? new Date(p.createdAt).toLocaleString() : "—"}`
         ].join("\n");
       }
 
@@ -2312,6 +2327,12 @@
           state.latestMatchId = "";
           safeWriteJSON(STORAGE_KEYS.matches, []);
           try { localStorage.removeItem(STORAGE_KEYS.latestMatchId); } catch (_) {}
+          const cloud = window.__CUPID_CLOUD__;
+          if (cloud?.clearAllMatches) {
+            Promise.resolve(cloud.clearAllMatches()).catch(() => {});
+          } else if (cloud?.clearMatches) {
+            Promise.resolve(cloud.clearMatches()).catch(() => {});
+          }
           document.getElementById("pool-match-popup-banner")?.classList.add("hidden");
           renderAutoMatchCard(findBestPair(state.profiles), false);
           renderMatches();
@@ -2465,11 +2486,7 @@
           state.profiles.unshift(profile);
           safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
           writeProfileDetailsBackup(profile);
-
           const cloud = window.__CUPID_CLOUD__;
-          if (cloud?.savePublicProfile) {
-            Promise.resolve(cloud.savePublicProfile(profile)).catch(() => {});
-          }
           if (cloud?.savePrivateProfileDetails) {
             Promise.resolve(cloud.savePrivateProfileDetails(profile)).catch(() => {});
           }
@@ -2507,6 +2524,124 @@
             showToast("No 75%+ match yet.");
           }
         });
+      }
+
+      // Track permanently deleted profiles and remove them from local cache, backups, matches & cloud
+      function readDeletedProfileKeys() {
+        const list = safeReadJSON(STORAGE_KEYS.deletedProfileIds, []);
+        return new Set(Array.isArray(list) ? list.map((x) => String(x || "").trim().toLowerCase()).filter(Boolean) : []);
+      }
+
+      function markProfileDeletedPermanently(profile) {
+        if (!profile) return;
+        const deletedSet = readDeletedProfileKeys();
+        const keys = [
+          profile.id && String(profile.id).trim().toLowerCase(),
+          profile.handle && `handle:${String(profile.handle).trim().toLowerCase()}`,
+          profile.handle && `handle_clean:${normalizeLookupKey(profile.handle)}`,
+          profile.twt && `twt:${String(profile.twt).trim().toLowerCase()}`,
+          profile.twt && `twt_clean:${normalizeLookupKey(profile.twt)}`
+        ].filter(Boolean);
+        keys.forEach((k) => deletedSet.add(k));
+        safeWriteJSON(STORAGE_KEYS.deletedProfileIds, Array.from(deletedSet));
+
+        // Remove from profileDetails backup map
+        const backupMap = readProfileDetailsBackup();
+        const backupKeys = [
+          profile.id && `id:${String(profile.id).trim().toLowerCase()}`,
+          profile.handle && `handle:${String(profile.handle).trim().toLowerCase()}`,
+          profile.handle && `handle_clean:${normalizeLookupKey(profile.handle)}`,
+          profile.twt && `twt:${String(profile.twt).trim().toLowerCase()}`,
+          profile.twt && `twt_clean:${normalizeLookupKey(profile.twt)}`
+        ].filter(Boolean);
+        backupKeys.forEach((k) => { delete backupMap[k]; });
+        safeWriteJSON(STORAGE_KEYS.profileDetails, backupMap);
+
+        // Remove matches referencing this profile
+        const targetHandles = new Set(
+          [profile.handle, profile.twt, profile.insta]
+            .map((v) => normalizeLookupKey(v))
+            .filter(Boolean)
+        );
+        const targetId = String(profile.id || "").trim().toLowerCase();
+        state.matches = state.matches.filter((m) => {
+          const aKey = normalizeLookupKey(m.aHandle);
+          const bKey = normalizeLookupKey(m.bHandle);
+          const pairKey = String(m.pairKey || "").toLowerCase();
+          const hit =
+            (targetId && pairKey.includes(targetId)) ||
+            (aKey && targetHandles.has(aKey)) ||
+            (bKey && targetHandles.has(bKey));
+          return !hit;
+        });
+        if (state.latestMatchId && !state.matches.some((m) => m.id === state.latestMatchId)) {
+          state.latestMatchId = state.matches[0]?.id || "";
+          try {
+            if (state.latestMatchId) localStorage.setItem(STORAGE_KEYS.latestMatchId, state.latestMatchId);
+            else localStorage.removeItem(STORAGE_KEYS.latestMatchId);
+          } catch (_) {}
+        }
+        safeWriteJSON(STORAGE_KEYS.matches, state.matches);
+
+        // Notify optional cloud bridge if available
+        const cloud = window.__CUPID_CLOUD__;
+        const deleteFn = cloud?.deleteProfile || cloud?.removeProfile || cloud?.deletePublicProfile;
+        if (typeof deleteFn === "function") {
+          Promise.resolve(deleteFn(profile.id, profile)).catch(() => {});
+        }
+      }
+
+      function isProfileDeleted(profile) {
+        if (!profile) return false;
+        const deletedSet = readDeletedProfileKeys();
+        const checks = [
+          profile.id && String(profile.id).trim().toLowerCase(),
+          profile.handle && `handle:${String(profile.handle).trim().toLowerCase()}`,
+          profile.handle && `handle_clean:${normalizeLookupKey(profile.handle)}`,
+          profile.twt && `twt:${String(profile.twt).trim().toLowerCase()}`,
+          profile.twt && `twt_clean:${normalizeLookupKey(profile.twt)}`
+        ].filter(Boolean);
+        return checks.some((k) => deletedSet.has(k));
+      }
+
+      function deletePoolProfilePermanently(profileId) {
+        const targetProfile = state.profiles.find((x) => x.id === profileId);
+        if (!targetProfile) return null;
+        markProfileDeletedPermanently(targetProfile);
+        state.profiles = state.profiles.filter((x) => x.id !== profileId);
+        safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+        return targetProfile;
+      }
+
+      // Permanently delete an individual recorded match from local state, storage, and optional cloud bridge
+      function deleteMatchPermanently(matchId) {
+        const idx = state.matches.findIndex((m) => m.id === matchId);
+        if (idx === -1) return null;
+        const [removed] = state.matches.splice(idx, 1);
+
+        if (state.latestMatchId === matchId) {
+          state.latestMatchId = state.matches[0]?.id || "";
+          try {
+            if (state.latestMatchId) localStorage.setItem(STORAGE_KEYS.latestMatchId, state.latestMatchId);
+            else localStorage.removeItem(STORAGE_KEYS.latestMatchId);
+          } catch (_) {}
+        }
+
+        safeWriteJSON(STORAGE_KEYS.matches, state.matches);
+
+        const cloud = window.__CUPID_CLOUD__;
+        const deleteFn = cloud?.deleteMatch || cloud?.removeMatch;
+        if (typeof deleteFn === "function") {
+          Promise.resolve(deleteFn(removed.id, removed)).catch(() => {});
+        }
+
+        if (!state.matches.length) {
+          document.getElementById("pool-match-popup-banner")?.classList.add("hidden");
+        }
+        renderAutoMatchCard(findBestPair(state.profiles), false);
+        renderMatches();
+        renderHostWorkspace();
+        return removed;
       }
 
       // Host card preview & "Would I Date You?" verdict stamper
@@ -3189,14 +3324,16 @@
         grid.querySelectorAll(".board-del-poll").forEach((btn) => {
           btn.addEventListener("click", () => {
             const targetId = btn.dataset.delPoll;
-            const targetProfile = byId.get(targetId);
-            state.profiles = state.profiles.filter((x) => x.id !== targetId);
-            safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
-            renderAutoMatchCard(findBestPair(state.profiles), false);
+            const targetProfile = deletePoolProfilePermanently(targetId);
+            if (!targetProfile) return;
+            const best = findBestPair(state.profiles);
+            if (!best) document.getElementById("pool-match-popup-banner")?.classList.add("hidden");
+            renderAutoMatchCard(best, false);
+            renderMatches();
             renderBoard();
             renderHostWorkspace();
             playChime("click");
-            showToast(targetProfile ? `Deleted ${targetProfile.handle}` : "Profile deleted");
+            showToast(`Permanently deleted ${targetProfile.handle}`);
           });
         });
       }
@@ -3287,7 +3424,7 @@
             </div>
             <div class="pt-1.5 border-t border-dashed border-[#23171d]/20 flex items-center justify-between font-mono-zine text-[11px]">
               <span class="font-bold">${isRef ? "Reference Profile" : "Pool Entry"}</span>
-              <span class="font-bold text-rose-600">${isRef ? "Host Card" : escapeHTML(p.vibe || "Not provided")}</span>
+              <span class="font-bold text-rose-600">${isRef ? "Host Card" : escapeHTML(p.vibe || "")}</span>
             </div>
             <div class="h-2 w-full rounded-full bg-[#fceef3] border border-[#23171d] overflow-hidden">
               <div class="h-full bg-rose-500" style="width: ${isRef ? "100" : "65"}%"></div>
@@ -3344,10 +3481,10 @@
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <div class="font-serif-zine font-bold text-base">
-                    ${escapeHTML(p.avatar || "📚")} ${escapeHTML(p.handle)} (${escapeHTML(p.age || "—")})
+                    ${escapeHTML(p.avatar || "📚")} ${escapeHTML(p.handle)} (${renderFieldValue(p.age)})
                   </div>
                   <div class="text-xs text-[#523f49]">
-                    Sex: ${escapeHTML(p.sex || "Female")} • ${escapeHTML(p.vibe || "—")} • ${escapeHTML(p.jobTitle || p.workStatus || "—")}
+                    Sex: ${renderFieldValue(p.sex || "Female")} • ${renderFieldValue(p.vibe)} • ${renderFieldValue(p.jobTitle || p.workStatus)}
                   </div>
                 </div>
                 <button type="button" data-set-match="${escapeHTML(p.id)}" class="host-set-match zine-btn px-3 py-1.5 text-xs font-bold bg-rose-500 text-white shrink-0">
@@ -3457,6 +3594,58 @@
         setKpi("host-kpi-pending-tips", state.shoutouts.filter((s) => s.status !== "approved").length);
         setKpi("host-kpi-codes", state.supporterCodes.filter((c) => !c.usedAt).length);
 
+        // Render Recorded Matches Manager (Host Tab)
+        const hostMatchesList = document.getElementById("host-matches-list");
+        const hostMatchesBadge = document.getElementById("host-matches-badge");
+        if (hostMatchesBadge) {
+          hostMatchesBadge.textContent = `${state.matches.length} ${state.matches.length === 1 ? "match" : "matches"}`;
+        }
+        if (hostMatchesList) {
+          const mq = (document.getElementById("host-matches-search")?.value || "").trim().toLowerCase();
+          const filteredMatches = state.matches.filter((m) => {
+            if (!mq) return true;
+            const hay = `${m.aHandle || ""} ${m.bHandle || ""} ${m.reason || ""} ${m.idealDate || ""}`.toLowerCase();
+            return hay.includes(mq);
+          });
+
+          if (!filteredMatches.length) {
+            hostMatchesList.innerHTML = '<p class="text-xs text-[#6c5560]">No recorded matches match this filter.</p>';
+          } else {
+            hostMatchesList.innerHTML = filteredMatches.map((m) => {
+              const isLatest = m.id === state.latestMatchId;
+              const when = m.createdAt ? new Date(m.createdAt).toLocaleString() : "";
+              return `
+                <div class="zine-card-soft p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs bg-white">
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="font-serif-zine font-bold text-sm flex flex-wrap items-center gap-1.5">
+                      <span>${escapeHTML(m.aAvatar || "💘")} ${escapeHTML(m.aHandle || "Participant")}</span>
+                      <span class="text-rose-500">×</span>
+                      <span>${escapeHTML(m.bAvatar || "💘")} ${escapeHTML(m.bHandle || "Participant")}</span>
+                      ${isLatest ? '<span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white">LATEST</span>' : ""}
+                    </div>
+                    <div class="text-[#523f49] truncate">
+                      ${m.reason ? escapeHTML(m.reason) : ""}${m.reason && m.idealDate ? " • " : ""}${m.idealDate ? `🗓️ ${escapeHTML(m.idealDate)}` : ""}
+                    </div>
+                    ${when ? `<div class="font-mono-zine text-[10px] text-[#6c5560]">${escapeHTML(when)}</div>` : ""}
+                  </div>
+                  <button type="button" data-del-match="${escapeHTML(m.id)}" class="host-del-match zine-btn px-3 py-1.5 text-[11px] font-bold bg-rose-100 text-rose-700 shrink-0">
+                    🗑️ Delete Match
+                  </button>
+                </div>
+              `;
+            }).join("");
+
+            hostMatchesList.querySelectorAll(".host-del-match").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const removed = deleteMatchPermanently(btn.dataset.delMatch);
+                if (!removed) return;
+                playChime("click");
+                showToast(`Deleted match: ${removed.aHandle} × ${removed.bHandle}`);
+              });
+            });
+          }
+        }
+
         // Render Pool Profiles Directory with expandable details & delete
         const profilesList = document.getElementById("host-profiles-list");
         if (profilesList) {
@@ -3516,13 +3705,15 @@
               btn.addEventListener("click", (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                state.profiles = state.profiles.filter((x) => x.id !== btn.dataset.delProfile);
-                safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+                const targetProfile = deletePoolProfilePermanently(btn.dataset.delProfile);
+                if (!targetProfile) return;
                 const best = findBestPair(state.profiles);
+                if (!best) document.getElementById("pool-match-popup-banner")?.classList.add("hidden");
                 renderAutoMatchCard(best, false);
+                renderMatches();
                 renderBoard();
                 renderHostWorkspace();
-                showToast("Profile removed");
+                showToast(`Permanently deleted ${targetProfile.handle}`);
               });
             });
           }
@@ -3592,7 +3783,7 @@
                     </span>
                   </div>
                   <div class="font-mono-zine text-[11px] text-[#523f49]">
-                    Ref: <span class="font-bold text-[#23171d]">${escapeHTML(s.refCode || "—")}</span>
+                    Ref: <span class="font-bold text-[#23171d]">${renderFieldValue(s.refCode)}</span>
                     ${s.redeemedCode ? ` • Code: <span class="font-bold">${escapeHTML(s.redeemedCode)}</span>` : ""}
                   </div>
                   ${s.message ? `<p class="text-[#23171d]">"${escapeHTML(s.message)}"</p>` : ""}
@@ -3679,7 +3870,7 @@
         document.getElementById("board-vibe-filter")?.addEventListener("change", renderBoard);
         document.getElementById("host-pool-search")?.addEventListener("input", renderHostWorkspace);
         document.getElementById("host-pool-filter")?.addEventListener("change", renderHostWorkspace);
-
+        document.getElementById("host-matches-search")?.addEventListener("input", renderHostWorkspace);
         document.getElementById("btn-host-show-all-entries")?.addEventListener("click", () => {
           const sel = document.getElementById("host-pool-filter");
           if (sel) sel.value = "all";
@@ -3881,6 +4072,7 @@
 
             const mergedById = new Map();
             poolRows.forEach((r) => {
+              if (isProfileDeleted(r)) return;
               const idKey = String(r.id || "").toLowerCase();
               const handleKey = String(r.handle || r.display_name || "").trim().toLowerCase();
               const handleClean = normalizeLookupKey(handleKey);
@@ -3906,6 +4098,7 @@
 
             // Keep any local-only profiles not yet returned by cloud
             [...state.profiles, ...cachedProfiles].forEach((p) => {
+              if (isProfileDeleted(p)) return;
               const norm = normalizeProfile(p);
               const idKey = String(norm.id || "").toLowerCase();
               if (idKey && !mergedById.has(idKey)) {
@@ -3983,6 +4176,7 @@
       renderSuggestions();
       renderShoutouts();
       syncFromCloud();
+
       // Matches archive renderer
       function resolveMatchedParticipant(handleOrId, fallbackAvatar) {
         const key = normalizeLookupKey(handleOrId);
