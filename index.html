@@ -1,0 +1,3149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CupidBoard — The Dating Segment</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --ink: #23171d;
+      --paper: #fff7f8;
+      --card: #fffdfb;
+      --soft: #fceef3;
+      --rose: #f43f5e;
+    }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--paper);
+      background-image: radial-gradient(rgba(35, 23, 29, 0.11) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    .font-serif-zine {
+      font-family: "Fraunces", Georgia, serif;
+    }
+
+    .font-mono-zine {
+      font-family: "Space Mono", ui-monospace, monospace;
+    }
+
+    .zine-card {
+      background: var(--card);
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .zine-card-soft {
+      background: var(--soft);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+    }
+
+    .zine-btn {
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+
+    .zine-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .zine-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .zine-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .zine-input,
+    .zine-select,
+    .zine-textarea {
+      background: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      color: var(--ink);
+    }
+
+    .zine-input:focus,
+    .zine-select:focus,
+    .zine-textarea:focus {
+      outline: 2px solid var(--rose);
+      outline-offset: 1px;
+    }
+
+    .stamp {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border: 2.5px solid currentColor;
+      border-radius: 10px;
+      font-family: "Space Mono", monospace;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      transform: rotate(-4deg);
+    }
+
+    @keyframes floatHeart {
+      0% {
+        transform: translateY(24px) scale(0.85) rotate(-6deg);
+        opacity: 0;
+      }
+      20% {
+        opacity: 0.9;
+      }
+      80% {
+        opacity: 0.85;
+      }
+      100% {
+        transform: translateY(-120px) scale(1.15) rotate(10deg);
+        opacity: 0;
+      }
+    }
+
+    .greeting-float {
+      position: absolute;
+      pointer-events: none;
+      animation: floatHeart var(--dur, 4.2s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes popInCard {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .greeting-card-anim {
+      animation: popInCard 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes matchPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+      }
+      65% {
+        transform: scale(1.02) translateY(-2px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes matchBurst {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.6) rotate(-10deg);
+      }
+      25% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--tx, 0px), var(--ty, -64px)) scale(1.25) rotate(14deg);
+      }
+    }
+
+    .match-card-celebrate {
+      position: relative;
+      overflow: hidden;
+      animation: matchPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.2), 4px 4px 0 var(--ink);
+    }
+
+    .match-particle {
+      position: absolute;
+      pointer-events: none;
+      animation: matchBurst var(--dur, 1.35s) ease-out forwards;
+      animation-delay: var(--delay, 0s);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Non-intrusive Toast Container -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+
+  <!-- Opening Greeting Overlay -->
+  <div id="opening-greeting" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#fff7f8]/95 backdrop-blur-md overflow-hidden transition-opacity duration-300">
+    <div id="greeting-effects" aria-hidden="true" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <div class="greeting-card-anim relative z-10 zine-card max-w-lg w-full p-6 sm:p-8 text-center space-y-5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 border-2 border-[#23171d] font-mono-zine text-xs font-bold text-rose-700">
+        <span>✨</span>
+        <span>WELCOME TO CUPIDBOARD</span>
+        <span>💘</span>
+      </div>
+
+      <div class="space-y-2">
+        <h2 class="font-serif-zine text-3xl sm:text-4xl font-bold leading-tight">
+          Find your match.
+        </h2>
+        <p class="text-sm sm:text-base text-[#523f49]">
+          Drop your card for automatic compatibility matching, pitch on "Would I Date You?", or send a suggestion to the host.
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
+        <button id="btn-greeting-pool" type="button" class="zine-btn px-5 py-2.5 text-sm font-bold bg-rose-500 text-white">
+          💘 Join the Pool
+        </button>
+        <button id="btn-greeting-dateyou" type="button" class="zine-btn px-5 py-2.5 text-sm font-bold bg-amber-200 text-[#23171d]">
+          💌 Would I Date You?
+        </button>
+      </div>
+
+      <div class="flex items-center justify-center gap-2">
+        <button id="btn-greeting-audio" type="button" class="zine-btn px-3.5 py-1.5 text-xs font-bold bg-white text-[#23171d]">
+          🔊 Sound: On
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-dashed border-[#23171d]/20 text-xs">
+        <label class="inline-flex items-center gap-2 cursor-pointer font-medium text-[#523f49]">
+          <input id="greeting-skip-checkbox" type="checkbox" class="rounded border-[#23171d]" />
+          <span>Don't show again on this device</span>
+        </label>
+        <button id="btn-greeting-enter" type="button" class="font-mono-zine font-bold underline text-[#23171d]">
+          Skip greeting →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Full-Screen Modal -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#23171d]/75 backdrop-blur-sm">
+    <div class="zine-card max-w-sm w-full p-6 text-center space-y-4 relative">
+      <div class="flex items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-2">
+        <span class="font-mono-zine text-xs font-bold uppercase text-rose-600">InstaPay QR</span>
+        <button id="btn-close-qr-modal" type="button" class="zine-btn px-2.5 py-1 text-xs font-bold bg-white">✕ Close</button>
+      </div>
+      <div class="bg-white border-2 border-[#23171d] rounded-2xl p-3 flex items-center justify-center">
+        <img
+          id="qr-modal-img"
+          src="Donations_2.jpg"
+          alt="InstaPay QR Code"
+          onerror="this.onerror=null;this.src='https://placehold.co/256x256/fffdfb/23171d?text=InstaPay+QR';"
+          class="w-64 h-64 object-contain"
+        />
+      </div>
+      <div id="qr-modal-note" class="text-xs font-mono-zine text-[#523f49]">
+        Verify the recipient name in your banking app before confirming transfer.
+      </div>
+      <div class="zine-card-soft p-3 text-left text-xs space-y-1">
+        <div class="font-mono-zine font-bold text-[#23171d]">Bank name: BPI</div>
+        <div class="font-mono-zine text-[#523f49]">Account Name: Donations</div>
+        <div class="font-mono-zine text-[#523f49]">Account number: <span class="font-bold text-[#23171d]">0809400235</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-[#fff7f8]/95 backdrop-blur border-b-2 border-[#23171d]">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500 text-white border-2 border-[#23171d] shadow-[3px_3px_0_#23171d] flex items-center justify-center text-xl">
+          💘
+        </div>
+        <div>
+          <h1 class="font-serif-zine text-xl sm:text-2xl font-bold leading-none">CupidBoard</h1>
+          <p class="font-mono-zine text-[11px] text-[#6c5560]">The Dating Segment • Auto-Match &amp; Host Desk</p>
+        </div>
+      </div>
+
+      <nav aria-label="Modes" class="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5">
+        <button data-mode="pool" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-rose-500 text-white whitespace-nowrap">
+          💘 Join Pool
+        </button>
+        <button data-mode="matches" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-[#fffdfb] text-[#23171d] whitespace-nowrap">
+          💞 Matches
+        </button>
+        <button data-mode="dateyou" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-[#fffdfb] text-[#23171d] whitespace-nowrap">
+          💌 Would I Date You?
+        </button>
+        <button data-mode="suggestions" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-[#fffdfb] text-[#23171d] whitespace-nowrap">
+          💡 Suggestions
+        </button>
+        <button data-mode="support" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-[#fffdfb] text-[#23171d] whitespace-nowrap">
+          ☕ Support
+        </button>
+        <button data-mode="board" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-[#fffdfb] text-[#23171d] whitespace-nowrap">
+          🗂️ Pool &amp; Share
+        </button>
+        <button data-mode="host" class="mode-tab zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-[#23171d] text-white whitespace-nowrap">
+          🔒 Host Tab
+        </button>
+        <button id="btn-header-music" type="button" aria-pressed="true" title="Toggle soft lo-fi background music" class="zine-btn px-3 py-2 text-xs sm:text-sm font-bold bg-amber-100 text-[#23171d] whitespace-nowrap">
+          🎵 Music: On
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6 flex-1">
+    <!-- TAB 1: JOIN POOL & AUTOMATIC MATCH -->
+    <section id="view-pool" class="mode-view space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form id="profile-form" class="lg:col-span-5 zine-card p-5 sm:p-6 space-y-4">
+          <div class="border-b-2 border-dashed border-[#23171d]/25 pb-3">
+            <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Form #01 • Auto-Match</span>
+            <h2 class="font-serif-zine text-2xl font-bold">Drop Your Card</h2>
+          </div>
+
+          <div>
+            <details id="avatar-collapse" class="zine-card-soft p-3">
+              <summary class="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+                <span class="text-xs font-bold uppercase">Sticker Avatar</span>
+                <span class="inline-flex items-center gap-1.5 font-mono-zine text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#23171d]">
+                  <span id="avatar-selected-preview">🧸</span>
+                  <span class="text-[10px] text-[#6c5560]">Pick</span>
+                </span>
+              </summary>
+              <div id="avatar-picker" class="flex flex-wrap gap-2 mt-3 pt-2.5 border-t border-dashed border-[#23171d]/20"></div>
+            </details>
+            <input type="hidden" name="avatar" value="🧸" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Display Name / @ *</label>
+              <input type="text" name="handle" required placeholder="@handle or name" class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Vibe</label>
+              <select name="vibe" class="zine-select w-full px-3 py-2 text-sm">
+                <option value="Soft Cottagecore">🌿 Soft Cottagecore</option>
+                <option value="Chaotic Femme">✨ Chaotic Femme</option>
+                <option value="Golden Retriever">🐶 Golden Retriever</option>
+                <option value="Indie Bookworm">📚 Indie Bookworm</option>
+                <option value="Night Owl DJ">🎧 Night Owl DJ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Pool / Orientation *</label>
+              <select id="orientation-select" name="orientation" required class="zine-select w-full px-3 py-2 text-sm">
+                <option value="WLW">WLW (Women loving women)</option>
+                <option value="MLM">MLM (Men loving men)</option>
+                <option value="Straight">Straight (Heterosexual)</option>
+                <option value="Bi / Pan">Bi / Pan</option>
+                <option value="Queer">Queer</option>
+                <option value="Ace / Demi">Ace / Demi</option>
+                <option value="Omnisexual">Omnisexual</option>
+                <option value="Polyamorous">Polyamorous</option>
+                <option value="Open to all">Open to all / Queers</option>
+                <option value="Other">Other:</option>
+              </select>
+              <input id="orientation-other" type="text" name="orientationOther" placeholder="Type orientation or preference..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Age Bracket of Choice *</label>
+              <select id="bracket-select" name="ageBracket" required class="zine-select w-full px-3 py-2 text-sm">
+                <option value="18–23">18–23</option>
+                <option value="24–30">24–30</option>
+                <option value="31+">31+</option>
+                <option value="Any">Any</option>
+                <option value="Other">Other:</option>
+              </select>
+              <input id="bracket-other" type="text" name="ageBracketOther" placeholder="Type age bracket..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">What’s ur twt @ *</label>
+              <input type="text" name="twt" required placeholder="@twthandle" class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Age *</label>
+              <input type="number" name="age" required min="18" max="120" placeholder="21" class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Whats ur insta @</label>
+              <input type="text" name="insta" placeholder="@ig_handle" class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Job Status</label>
+              <select name="workStatus" class="zine-select w-full px-3 py-2 text-sm">
+                <option value="Working">Working</option>
+                <option value="Student">Student</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Between jobs">Between jobs</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Job / Industry</label>
+              <input type="text" name="jobTitle" placeholder="Nurse, Designer..." class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">City / Area</label>
+              <input type="text" name="location" placeholder="Manila, QC..." class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Type</label>
+              <select id="type-select" name="type" class="zine-select w-full px-3 py-2 text-sm">
+                <option value="femmes">femmes</option>
+                <option value="mascs">mascs</option>
+                <option value="soft masc">soft masc</option>
+                <option value="chapstick lesbian">chapstick lesbian</option>
+                <option value="futch">futch</option>
+                <option value="non-binary / andro">non-binary / andro</option>
+                <option value="butches">butches</option>
+                <option value="stems">stems</option>
+                <option value="soft girl">soft girl</option>
+                <option value="clean girl">clean girl</option>
+                <option value="office siren">office siren</option>
+                <option value="boy next door">boy next door</option>
+                <option value="gym rat / sporty">gym rat / sporty</option>
+                <option value="alt / streetwear">alt / streetwear</option>
+                <option value="chill / low-key">chill / low-key</option>
+                <option value="all of the above">all of the above</option>
+                <option value="Other">Other:</option>
+              </select>
+              <input id="type-other" type="text" name="typeOther" placeholder="Type custom aesthetic or preference..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Love Language</label>
+              <select id="love-select" name="loveLanguage" class="zine-select w-full px-3 py-2 text-sm">
+                <option value="quality time">quality time</option>
+                <option value="gift giving">gift giving</option>
+                <option value="physical touch">physical touch</option>
+                <option value="words of affirmation">words of affirmation</option>
+                <option value="Other">Other:</option>
+              </select>
+              <input id="love-other" type="text" name="loveLanguageOther" placeholder="Type other..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">LDR?</label>
+              <select id="ldr-select" name="ldr" class="zine-select w-full px-3 py-2 text-sm">
+                <option value="yay">yay</option>
+                <option value="nay">nay</option>
+                <option value="depends how far away">depends</option>
+                <option value="Other">Other:</option>
+              </select>
+              <input id="ldr-other" type="text" name="ldrOther" placeholder="Type other..." class="zine-input w-full px-3 py-2 text-sm mt-2 hidden" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Describe Yourself</label>
+              <textarea name="selfDesc" rows="2" placeholder="Looks + vibe..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Describe Your Type</label>
+              <textarea name="typeDesc" rows="2" placeholder="What draws you in..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Your Red Flags</label>
+              <input type="text" name="redFlags" placeholder="Be honest..." class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Red Flags to Avoid</label>
+              <input type="text" name="avoidRedFlags" placeholder="Dealbreakers..." class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Hobbies</label>
+              <input type="text" name="hobbies" placeholder="Baking, thrifting..." class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Who do you stan?</label>
+              <input type="text" name="stans" placeholder="Artists, bands" class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Fav movies / shows?</label>
+              <input type="text" name="favMedia" placeholder="Comfort watches" class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Ideal First Date</label>
+            <input type="text" name="idealDate" placeholder="Matcha & thrift walk" class="zine-input w-full px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Short Bio / Green Flags</label>
+            <textarea name="bio" rows="2" placeholder="What are you looking for?" class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Final things to share? (match info)</label>
+            <textarea name="finalNotes" rows="2" placeholder="Anything else Cupid should know..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+          </div>
+
+          <button type="submit" class="zine-btn w-full py-2.5 text-sm font-bold bg-rose-500 text-white">
+            💘 Submit &amp; Auto-Match
+          </button>
+        </form>
+
+        <div class="lg:col-span-7 space-y-6">
+          <div class="zine-card p-5 sm:p-6 space-y-5">
+            <div class="border-b-2 border-dashed border-[#23171d]/25 pb-3">
+              <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Instant Compatibility</span>
+              <h2 class="font-serif-zine text-2xl font-bold">Your Automatic Match</h2>
+            </div>
+
+            <div id="auto-match-card" class="zine-card-soft p-5 sm:p-6 space-y-3 min-h-[200px] flex flex-col justify-center">
+              <div class="font-mono-zine text-xs uppercase text-rose-600 font-bold">Waiting for entries</div>
+              <h3 class="font-serif-zine text-2xl font-bold">No match yet</h3>
+              <p class="text-sm text-[#523f49]">
+                Matches appear once at least 2 entries are in the pool and a candidate clears the 75% compatibility threshold.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button id="btn-find-match" type="button" class="zine-btn px-4 py-2 text-xs font-bold bg-amber-200 text-[#23171d]">
+                🔎 Find Best Match from Pool
+              </button>
+              <span id="pool-count-hint" class="font-mono-zine text-xs text-[#6c5560]">0 entries in pool</span>
+            </div>
+
+            <div class="zine-card-soft p-4 space-y-2 border-dashed">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Sample Match Preview</span>
+                <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">Public View</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-lg font-serif-zine font-bold">
+                <span>📚 @user1</span>
+                <span class="text-rose-500">×</span>
+                <span>🍓 @user2</span>
+              </div>
+              <p class="text-xs text-[#523f49]">
+                Same Indie Bookworm energy • 🗓️ Ideal first date: Matcha date
+              </p>
+              <p class="text-[11px] text-[#6c5560]">
+                Say hi, share a favorite book or café spot, and keep it light. Scores and progress bars stay hidden on public cards.
+              </p>
+            </div>
+          </div>
+
+          <div class="zine-card p-5 sm:p-6 space-y-3">
+            <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Transparency</span>
+            <h3 class="font-serif-zine text-xl font-bold">How Automatic Matching Works</h3>
+            <ul class="text-xs sm:text-sm text-[#523f49] space-y-1.5 list-disc pl-5">
+              <li>Requires at least <strong>2 entries</strong> in the pool before declaring a match.</li>
+              <li>Mutual <strong>Pool / Orientation</strong> and <strong>Age Bracket of Choice</strong> are checked first.</li>
+              <li>Compatibility weighs <strong>Vibe</strong>, <strong>Love Language</strong>, <strong>LDR</strong>, <strong>City</strong>, and shared keywords in hobbies, crushes, and date ideas.</li>
+              <li>If no pair clears the <strong>75% threshold</strong>, Cupid shows <strong>No match yet</strong> instead of forcing a mismatch.</li>
+              <li>Progress bars and numeric scores stay hidden from the public match card.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: POOL & SHARE (PASSCODE-GATED) -->
+    <section id="view-board" class="mode-view hidden space-y-6">
+      <div id="board-tab-gate" class="zine-card max-w-md mx-auto p-6 space-y-4">
+        <div class="space-y-1">
+          <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">🔒 Restricted</span>
+          <h2 class="font-serif-zine text-2xl font-bold">Unlock Pool &amp; Share</h2>
+          <p class="text-xs text-[#523f49]">This section is private. Enter the host passcode to view pool profiles and share cards.</p>
+        </div>
+        <div class="zine-card-soft p-3.5 text-xs space-y-1.5">
+          <div class="font-mono-zine font-bold uppercase text-rose-700">🛡️ Host-Only Data Privacy</div>
+          <p class="text-[#523f49]">
+            Pool &amp; Share data stays <strong>strictly between you and the host</strong>—it is never published to the public board or shared with other participants. Exports are passcode-gated for host matchmaking only.
+          </p>
+        </div>
+        <form id="board-tab-unlock-form" class="space-y-3">
+          <input id="board-tab-pass-input" type="password" required placeholder="Enter host passcode" class="zine-input w-full px-3 py-2 text-sm" />
+          <p id="board-lockout-status" class="hidden text-xs font-bold text-rose-700"></p>
+          <button type="submit" class="zine-btn w-full py-2.5 text-sm font-bold bg-[#23171d] text-white">🔓 Unlock Pool &amp; Share</button>
+        </form>
+      </div>
+
+      <div id="board-tab-workspace" class="hidden space-y-6">
+        <div class="zine-card-soft p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="space-y-0.5">
+            <div class="font-mono-zine font-bold uppercase text-rose-700">🛡️ Data Privacy • Host Eyes Only</div>
+            <p class="text-[#523f49]">
+              Everything in Pool &amp; Share stays between the host and the submitter. Handle exports and screenshots with care—do not repost raw pool cards publicly.
+            </p>
+          </div>
+          <span class="font-mono-zine text-[10px] font-bold px-2.5 py-1 rounded-full bg-white border border-[#23171d] shrink-0">
+            Host-Only Scope
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-board-export-json" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-100">⬇ Export JSON</button>
+            <button id="btn-board-export-csv" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-100">⬇ Export CSV</button>
+          </div>
+          <button id="btn-board-lock-tab" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-[#23171d] text-white">🔒 Lock Pool &amp; Share</button>
+        </div>
+        <div class="zine-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <input id="board-search" type="search" placeholder="Search handle or bio..." class="zine-input px-3 py-2 text-sm" />
+              <select id="board-vibe-filter" class="zine-select px-3 py-2 text-sm">
+                <option value="All">All Vibes</option>
+                <option value="Soft Cottagecore">Soft Cottagecore</option>
+                <option value="Chaotic Femme">Chaotic Femme</option>
+                <option value="Golden Retriever">Golden Retriever</option>
+                <option value="Indie Bookworm">Indie Bookworm</option>
+                <option value="Night Owl DJ">Night Owl DJ</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="board-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ALL & RECENT MATCHES -->
+    <section id="view-matches" class="mode-view hidden space-y-6">
+      <div class="zine-card p-5 sm:p-6 space-y-3">
+        <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Cupid's Match Archive</span>
+        <h2 class="font-serif-zine text-2xl sm:text-3xl font-bold">All the connections 💞</h2>
+        <p class="text-sm text-[#523f49]">Browse every successful match saved on this device, or catch up on the newest connections.</p>
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <div class="zine-card-soft p-3"><div class="font-mono-zine text-[10px] uppercase">Total matches</div><div id="matches-total-count" class="font-serif-zine text-3xl font-bold">0</div></div>
+          <div class="zine-card-soft p-3"><div class="font-mono-zine text-[10px] uppercase">Recent matches</div><div id="matches-recent-count" class="font-serif-zine text-3xl font-bold">0</div></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div class="zine-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">💘 All matched</h3><span class="font-mono-zine text-xs">FULL ARCHIVE</span></div>
+          <div id="all-matches-list" class="space-y-3"></div>
+        </div>
+        <div class="zine-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">✨ Recently matched</h3><span class="font-mono-zine text-xs">LATEST 10</span></div>
+          <div id="recent-matches-list" class="space-y-3"></div>
+        </div>
+      </div>
+      <p class="text-[11px] text-[#6c5560] text-center">Live match archive • Updates are saved in this browser session with local cache fallback.</p>
+    </section>
+
+    <!-- TAB 3: WOULD I DATE YOU? -->
+    <section id="view-dateyou" class="mode-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-12 space-y-6">
+          <div class="zine-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/25 pb-3">
+              <div>
+                <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Live Preview</span>
+                <h3 id="host-preview-handle" class="font-serif-zine text-2xl font-bold">Lowkey Host</h3>
+              </div>
+              <span id="host-preview-prompt-badge" class="font-mono-zine text-xs px-3 py-1 rounded-full bg-pink-200 border border-[#23171d]">
+                What's your pitch?
+              </span>
+            </div>
+            <p id="host-preview-bio" class="text-sm text-[#523f49]">Anonymous pitch desk — drop your best 2-sentence pitch for the host.</p>
+            <p class="hidden text-xs font-mono-zine text-[#6c5560]">
+              Dealbreakers: <span id="host-preview-dealbreakers">Private</span>
+            </p>
+
+            <form id="pitch-form" class="space-y-3 pt-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="text" name="applicant" required placeholder="Your @handle or name" class="zine-input px-3 py-2 text-sm" />
+                <select name="verdict" class="zine-select px-3 py-2 text-sm">
+                  <option value="APPROVED">✅ APPROVED</option>
+                  <option value="CHAOTIC YES">🔥 CHAOTIC YES</option>
+                  <option value="FRIENDS ONLY">☕ FRIENDS ONLY</option>
+                  <option value="NICE TRY">🧊 NICE TRY</option>
+                </select>
+              </div>
+              <textarea name="pitch" rows="2" required placeholder="Write your best 2-sentence pitch..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+              <button type="submit" class="zine-btn px-4 py-2.5 text-sm font-bold bg-[#23171d] text-white">
+                🎟️ Stamp Verdict
+              </button>
+            </form>
+
+            <div id="verdict-result" class="hidden zine-card-soft p-4 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span id="verdict-stamp" class="stamp text-sm text-rose-600">APPROVED</span>
+                <button id="btn-copy-verdict" type="button" class="zine-btn px-3 py-1 text-xs font-bold bg-white">
+                  📋 Copy Verdict
+                </button>
+              </div>
+              <p id="verdict-reason" class="text-sm font-medium"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SUGGESTIONS -->
+    <section id="view-suggestions" class="mode-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form id="suggestion-form" class="lg:col-span-5 zine-card p-5 sm:p-6 space-y-4">
+          <div class="border-b-2 border-dashed border-[#23171d]/25 pb-3">
+            <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Community Ideas</span>
+            <h2 class="font-serif-zine text-2xl font-bold">Send a Suggestion</h2>
+          </div>
+
+          <div id="suggestion-presets" class="flex flex-wrap gap-1.5">
+            <button type="button" data-preset="Extra Form Details|Add love-language prompts|Include a quick prompt for late-night voice notes vs coffee dates." class="preset-btn zine-btn px-2.5 py-1 text-[11px] font-bold bg-amber-100">
+              + Prompt Idea
+            </button>
+            <button type="button" data-preset="Match Rules|City-first pairing|Prioritize same-city matches before LDR." class="preset-btn zine-btn px-2.5 py-1 text-[11px] font-bold bg-rose-100">
+              + Match Rule
+            </button>
+            <button type="button" data-preset="Segment Format|Speed round polls|Add a 1-question poll on the board." class="preset-btn zine-btn px-2.5 py-1 text-[11px] font-bold bg-sky-100">
+              + Segment Idea
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Your @ / Name</label>
+              <input type="text" name="author" placeholder="Anonymous" class="zine-input w-full px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase mb-1">Category</label>
+              <select name="category" class="zine-select w-full px-3 py-2 text-sm">
+                <option value="Segment Format">Segment Format</option>
+                <option value="Extra Form Details">Extra Form Details</option>
+                <option value="Match Rules">Match Rules</option>
+                <option value="UI & Vibes">UI &amp; Vibes</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Idea Title *</label>
+            <input type="text" name="title" required placeholder="Short headline..." class="zine-input w-full px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase mb-1">Details *</label>
+            <textarea name="details" rows="3" required placeholder="How would this make the dating segment better?" class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+          </div>
+
+          <button type="submit" class="zine-btn w-full py-2.5 text-sm font-bold bg-rose-500 text-white">
+            💡 Submit Suggestion
+          </button>
+        </form>
+
+        <div class="lg:col-span-7 zine-card p-5 sm:p-6 space-y-4">
+          <div class="border-b-2 border-dashed border-[#23171d]/25 pb-3 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Board</span>
+              <h3 class="font-serif-zine text-2xl font-bold">Community Suggestions</h3>
+            </div>
+            <span id="suggestions-count" class="font-mono-zine text-xs px-2.5 py-1 rounded-full bg-rose-100 border border-[#23171d]">0 ideas</span>
+          </div>
+          <div id="suggestions-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SUPPORT -->
+    <section id="view-support" class="mode-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 zine-card p-5 sm:p-6 space-y-4">
+          <div class="border-b-2 border-dashed border-[#23171d]/25 pb-3">
+            <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">InstaPay QR</span>
+            <h2 class="font-serif-zine text-2xl font-bold">Scan to Support</h2>
+          </div>
+
+          <div class="zine-card-soft p-4 flex flex-col items-center space-y-3">
+            <img
+              id="support-qr-img"
+              src="Donations_2.jpg"
+              alt="InstaPay QR code for Donations"
+              class="w-56 h-56 object-contain rounded-xl bg-white border-2 border-[#23171d] p-2 cursor-pointer"
+            />
+            <div id="support-qr-fallback" class="hidden w-56 h-56 rounded-xl bg-white border-2 border-dashed border-[#23171d] p-4 flex flex-col items-center justify-center text-center space-y-2">
+              <svg class="w-16 h-16 text-[#23171d]" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <rect x="6" y="6" width="18" height="18" rx="2" stroke="currentColor" stroke-width="4" />
+                <rect x="40" y="6" width="18" height="18" rx="2" stroke="currentColor" stroke-width="4" />
+                <rect x="6" y="40" width="18" height="18" rx="2" stroke="currentColor" stroke-width="4" />
+                <rect x="12" y="12" width="6" height="6" fill="currentColor" />
+                <rect x="46" y="12" width="6" height="6" fill="currentColor" />
+                <rect x="12" y="46" width="6" height="6" fill="currentColor" />
+                <path d="M32 10V28M28 32H44M36 38V54M46 44H56" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+              </svg>
+              <p class="font-mono-zine text-[11px] font-bold">Donations_2.jpg not found locally</p>
+              <p class="text-[11px] text-[#523f49]">Place Donations.jng.png beside the HTML file or use BPI bank details.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 justify-center">
+              <button id="btn-open-qr-modal" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white">🔍 Fullscreen QR</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-6">
+          <div class="zine-card p-5 sm:p-6 space-y-4">
+            <div class="border-b-2 border-dashed border-[#23171d]/25 pb-3">
+              <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Tip Jar</span>
+              <h3 class="font-serif-zine text-2xl font-bold">Buy Cupid a Treat</h3>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-tier="🍵 Iced Matcha" data-amount="50" class="tip-tier-btn zine-btn px-3.5 py-2 text-xs font-bold bg-amber-100">🍵 Iced Matcha</button>
+              <button type="button" data-tier="🥐 Pastry + Latte" data-amount="150" class="tip-tier-btn zine-btn px-3.5 py-2 text-xs font-bold bg-rose-100">🥐 Pastry + Latte</button>
+              <button type="button" data-tier="💌 VIP Matchmaker" data-amount="300" class="tip-tier-btn zine-btn px-3.5 py-2 text-xs font-bold bg-pink-200">💌 VIP Matchmaker</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                id="btn-toggle-bank-details"
+                type="button"
+                aria-expanded="false"
+                aria-controls="bank-details-panel"
+                class="zine-btn px-4 py-2 text-xs font-bold bg-white text-[#23171d]"
+              >
+                🏦 View Bank Details
+              </button>
+              <span class="text-[11px] font-mono-zine text-[#6c5560]">Tap to reveal BPI transfer info</span>
+            </div>
+
+            <div id="bank-details-panel" class="hidden zine-card-soft p-4 space-y-3 border-2 border-[#23171d]">
+              <div class="flex items-center justify-between gap-2 border-b border-dashed border-[#23171d]/25 pb-2">
+                <span class="font-mono-zine text-[11px] font-bold uppercase text-rose-600">Direct Bank Transfer</span>
+                <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">BPI</span>
+              </div>
+
+              <dl class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="bg-white border border-[#23171d] rounded-xl p-2.5">
+                  <dt class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Bank name</dt>
+                  <dd class="font-bold text-sm text-[#23171d]">BPI</dd>
+                </div>
+                <div class="bg-white border border-[#23171d] rounded-xl p-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <dt class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Account Name</dt>
+                    <dd id="bank-account-name" class="font-bold text-sm text-[#23171d]">Donations</dd>
+                  </div>
+                  <button id="btn-copy-account-name" type="button" class="zine-btn px-2 py-1 text-[10px] font-bold bg-amber-100">Copy</button>
+                </div>
+                <div class="bg-white border border-[#23171d] rounded-xl p-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <dt class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Account number</dt>
+                    <dd id="bank-account-number" class="font-mono-zine font-bold text-sm text-[#23171d]">0809400235</dd>
+                  </div>
+                  <button id="btn-copy-account-number" type="button" class="zine-btn px-2 py-1 text-[10px] font-bold bg-rose-100">Copy</button>
+                </div>
+              </dl>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase mb-1">Custom Amount (₱)</label>
+                <input id="support-custom-amount" type="number" min="1" placeholder="e.g., 100" class="zine-input w-full px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase mb-1">Reference / Note Tag</label>
+                <input id="support-ref-tag" type="text" placeholder="CUPID-MATCH" class="zine-input w-full px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div id="tip-note-box" class="zine-card-soft p-3.5 text-xs font-mono-zine text-[#23171d]">
+              Selected: 🥐 Pastry + Latte • Ref: CUPID-MATCH • Host: @lsyxdtny
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-copy-tip-note" type="button" class="zine-btn px-3.5 py-2 text-xs font-bold bg-white">📋 Copy Ref Note</button>
+            </div>
+          </div>
+
+          <div class="zine-card p-5 sm:p-6 space-y-4">
+            <h3 class="font-serif-zine text-xl font-bold">Supporter Shoutouts</h3>
+            <form id="shoutout-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input type="text" name="name" required placeholder="Your @handle or name *" class="zine-input px-3 py-2 text-sm" />
+              <input type="text" name="tierLabel" placeholder="🥐 Pastry + Latte" class="zine-input px-3 py-2 text-sm" />
+              <input type="text" name="refCode" required minlength="4" placeholder="Transfer ref / last 4 digits *" class="zine-input px-3 py-2 text-sm" />
+              <input type="text" name="message" placeholder="Optional sweet note..." class="zine-input px-3 py-2 text-sm sm:col-span-3" />
+
+              <label class="zine-card-soft px-3 py-2 text-xs font-mono-zine cursor-pointer sm:col-span-2 flex items-center justify-between gap-2">
+                <span id="shoutout-receipt-label" class="truncate">Receipt screenshot (optional, for host check)</span>
+                <span class="px-2 py-0.5 rounded bg-white border border-[#23171d] shrink-0">Upload</span>
+                <input id="shoutout-receipt-input" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="btn-clear-receipt" type="button" class="zine-btn px-3 py-2 text-xs font-bold bg-white">
+                ✕ Clear Receipt
+              </button>
+
+              <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
+                <button id="btn-toggle-supporter-code" type="button" aria-expanded="false" class="font-mono-zine text-xs font-bold underline text-rose-700">
+                  🎟️ Have a one-time supporter code?
+                </button>
+                <span id="shoutout-receipt-preview-wrap" class="hidden inline-flex items-center gap-2 text-[11px] font-mono-zine text-[#523f49]">
+                  <img id="shoutout-receipt-preview" src="" alt="Receipt preview" class="w-8 h-8 object-cover rounded border border-[#23171d]" />
+                  <span>Attached</span>
+                </span>
+              </div>
+
+              <div id="supporter-code-row" class="hidden sm:col-span-3">
+                <input
+                  id="shoutout-code-input"
+                  type="text"
+                  name="supporterCode"
+                  placeholder="Optional host code (e.g., CUPID-8412) for instant approval"
+                  class="zine-input w-full px-3 py-2 text-sm font-mono-zine uppercase"
+                />
+              </div>
+
+              <label class="sm:col-span-3 flex items-start gap-2 text-xs text-[#523f49] cursor-pointer">
+                <input id="shoutout-confirm-check" type="checkbox" required class="rounded border-[#23171d] mt-0.5" />
+                <span>I confirm I completed a BPI/InstaPay transfer to <strong>Donations (0809400235)</strong> and included the reference above.</span>
+              </label>
+
+              <button type="submit" class="zine-btn px-3 py-2.5 text-xs font-bold bg-rose-500 text-white sm:col-span-3">
+                💖 Submit Shoutout (Pending Host Verification)
+              </button>
+            </form>
+            <p class="text-[11px] font-mono-zine text-[#6c5560]">
+              Note: New shoutouts wait for host verification before appearing publicly (unless redeemed with a valid host code). Transfer refs stay private.
+            </p>
+            <div id="shoutouts-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: HOST TAB (PASSCODE-GATED) -->
+    <section id="view-host" class="mode-view hidden space-y-6">
+      <div id="host-gate" class="zine-card max-w-md mx-auto p-6 space-y-4">
+        <div class="space-y-1">
+          <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">RESTRICTED</span>
+          <h2 class="font-serif-zine text-2xl font-bold">Unlock Host Tab</h2>
+          <p class="text-xs text-[#523f49]">Enter the host passcode to access your pointing engine, pool filters, and moderation tools.</p>
+        </div>
+        <form id="host-unlock-form" class="space-y-3">
+          <input id="host-pass-input" type="password" required placeholder="Enter host passcode" class="zine-input w-full px-3 py-2 text-sm" />
+          <p id="host-lockout-status" class="hidden text-xs font-bold text-rose-700"></p>
+          <button type="submit" class="zine-btn w-full py-2.5 text-sm font-bold bg-[#23171d] text-white">🔓 Unlock Host Tab</button>
+        </form>
+      </div>
+
+      <div id="host-workspace" class="hidden space-y-6">
+        <!-- Host Top Bar -->
+        <div class="zine-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 font-mono-zine text-xs sm:text-sm">
+            <span>Profiles: <strong id="host-stat-profiles">0</strong></span>
+            <span>Pitches: <strong id="host-stat-pitches">0</strong></span>
+            <span>Suggestions: <strong id="host-stat-suggestions">0</strong></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-host-show-all-entries" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200 text-[#23171d]">Show All Entries</button>
+            <button id="btn-host-restore-reference" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white text-[#23171d]">📚 Restore @lsyxdtny</button>
+            <button id="btn-host-match-reference" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-100 text-[#23171d]">💘 Match @lsyxdtny</button>
+            <button id="btn-host-clear-pitches" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-white text-[#23171d]">🧹 Clear Pitches</button>
+            <button id="btn-host-lock" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-[#23171d] text-white">🔒 Lock</button>
+          </div>
+        </div>
+
+        <!-- Designated Pointing System: Find My Match (@lsyxdtny) -->
+        <div class="zine-card p-5 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Designated Pointing System</span>
+              <h3 id="host-pointing-title" class="font-serif-zine text-2xl sm:text-3xl font-bold">Find My Match (@lsyxdtny)</h3>
+              <p class="text-xs sm:text-sm text-[#523f49]">
+                Weighted against your info: Pool/Orientation (20), Age Bracket 24–30 (15), Working/Career (15), Engineer/Nurse bonus (15), Vibe (15), Love Language (10), LDR (5), City (5), Keywords (10).
+              </p>
+            </div>
+            <button id="btn-host-find-best-match" type="button" class="zine-btn px-4 py-2.5 text-xs sm:text-sm font-bold bg-rose-500 text-white shrink-0">
+              💘 Find My Best Match
+            </button>
+          </div>
+          <p id="host-pointing-summary" class="text-xs sm:text-sm text-[#6c5560]">
+            No public pool entries yet. Once people submit cards, they will be ranked here using your pointing system.
+          </p>
+        </div>
+
+        <!-- Quick Match Candidates -->
+        <div class="zine-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-serif-zine text-2xl font-bold">Quick Match Candidates</h3>
+            <span id="host-candidates-badge" class="font-mono-zine text-xs text-[#6c5560]">Reference + Pool</span>
+          </div>
+          <div id="host-quick-candidates" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- 3-Column Desk: Pool Entries | Stamped Pitches | Community Suggestions -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div class="zine-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-serif-zine text-xl font-bold">Pool Entries</h3>
+              <select id="host-pool-filter" class="zine-select px-2.5 py-1.5 text-xs font-bold">
+                <option value="all">All entries</option>
+                <option value="reference">Reference only</option>
+                <option value="pool">Submitted pool only</option>
+              </select>
+            </div>
+            <div id="host-pool-entries-list" class="space-y-3"></div>
+          </div>
+
+          <div class="zine-card p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif-zine text-xl font-bold">Stamped Pitches</h3>
+              <span id="host-pitches-count" class="font-mono-zine text-xs text-[#6c5560]">0</span>
+            </div>
+            <div id="host-stamped-pitches-list" class="space-y-3"></div>
+          </div>
+
+          <div class="zine-card p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif-zine text-xl font-bold">Community Suggestions</h3>
+              <span id="host-suggestions-count" class="font-mono-zine text-xs text-[#6c5560]">0</span>
+            </div>
+            <div id="host-suggestions-desk-list" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-host-seed-demo" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-100">🌱 Seed Demo Profiles</button>
+          <button id="btn-host-export-all" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-sky-100">📦 Backup JSON</button>
+          <button id="btn-host-clear-matches" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200">💞 Clear Matches</button>
+          <button id="btn-host-clear-all" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-100">🗑 Clear All Local Data</button>
+        </div>
+
+        <!-- Host Overview KPI Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="zine-card-soft p-3.5">
+            <div class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Pool Cards</div>
+            <div id="host-kpi-profiles" class="font-serif-zine text-2xl font-bold">0</div>
+          </div>
+          <div class="zine-card-soft p-3.5">
+            <div class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Matches</div>
+            <div id="host-kpi-matches" class="font-serif-zine text-2xl font-bold">0</div>
+          </div>
+          <div class="zine-card-soft p-3.5">
+            <div class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Suggestions</div>
+            <div id="host-kpi-suggestions" class="font-serif-zine text-2xl font-bold">0</div>
+          </div>
+          <div class="zine-card-soft p-3.5">
+            <div class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Pending Tips</div>
+            <div id="host-kpi-pending-tips" class="font-serif-zine text-2xl font-bold text-amber-800">0</div>
+          </div>
+          <div class="zine-card-soft p-3.5 col-span-2 sm:col-span-1">
+            <div class="font-mono-zine text-[10px] uppercase text-[#6c5560]">Open Codes</div>
+            <div id="host-kpi-codes" class="font-serif-zine text-2xl font-bold text-emerald-800">0</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form id="host-card-form" class="lg:col-span-6 zine-card p-5 sm:p-6 space-y-3">
+            <h3 class="font-serif-zine text-xl font-bold">Host Card ("Would I Date You?")</h3>
+            <input type="text" name="handle" placeholder="@lsyxdtny" class="zine-input w-full px-3 py-2 text-sm" />
+            <input type="text" name="promptBadge" placeholder="What's your pitch?" class="zine-input w-full px-3 py-2 text-sm" />
+            <textarea name="bio" rows="2" placeholder="Host bio..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+            <input type="text" name="dealbreakers" placeholder="Dealbreakers..." class="zine-input w-full px-3 py-2 text-sm" />
+            <button type="submit" class="zine-btn px-4 py-2 text-xs font-bold bg-rose-500 text-white">💾 Save Host Card</button>
+          </form>
+
+          <form id="host-passcode-form" class="lg:col-span-6 zine-card p-5 sm:p-6 space-y-3">
+            <h3 class="font-serif-zine text-xl font-bold">Change Host Passcode</h3>
+            <input type="password" name="currentPass" required placeholder="Current passcode" class="zine-input w-full px-3 py-2 text-sm" />
+            <input type="password" name="newPass" required minlength="4" placeholder="New passcode (min 4 chars)" class="zine-input w-full px-3 py-2 text-sm" />
+            <button type="submit" class="zine-btn px-4 py-2 text-xs font-bold bg-[#23171d] text-white">🔑 Update Passcode</button>
+          </form>
+        </div>
+
+        <!-- Pool Entries Directory & Details -->
+        <div class="zine-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono-zine text-[11px] uppercase font-bold text-rose-600">Pool Roster</span>
+              <h3 class="font-serif-zine text-xl font-bold">Manage Pool Profiles</h3>
+            </div>
+            <input id="host-pool-search" type="search" placeholder="Filter by @handle, city, or vibe..." class="zine-input px-3 py-1.5 text-xs sm:text-sm w-full sm:w-64" />
+          </div>
+          <div id="host-profiles-list" class="space-y-2.5"></div>
+        </div>
+
+        <div class="zine-card p-5 sm:p-6 space-y-3">
+          <h3 class="font-serif-zine text-xl font-bold">Moderate Suggestions</h3>
+          <div id="host-suggestions-list" class="space-y-2.5"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 zine-card p-5 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif-zine text-xl font-bold">Moderate Supporter Shoutouts</h3>
+              <span id="host-shoutouts-badge" class="font-mono-zine text-xs px-2.5 py-0.5 rounded-full bg-rose-100 border border-[#23171d]">0 total</span>
+            </div>
+            <div id="host-shoutouts-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="lg:col-span-5 zine-card p-5 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif-zine text-xl font-bold">One-Time Supporter Codes</h3>
+              <button id="btn-generate-supporter-code" type="button" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200">
+                🎟️ Generate Code
+              </button>
+            </div>
+            <p class="text-xs text-[#523f49]">
+              Issue short codes like <code class="font-mono-zine font-bold">CUPID-XXXX</code> so verified tippers can auto-approve their shoutout once.
+            </p>
+            <div id="host-supporter-codes-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t-2 border-[#23171d] bg-[#fff7f8] py-4 px-4 text-center text-xs font-mono-zine text-[#6c5560]">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-3">
+      <span>CupidBoard • Live Dating Segment</span>
+      <button id="btn-footer-audio" type="button" class="underline font-bold text-[#23171d]">🔊 Sound: On</button>
+      <button id="btn-footer-music" type="button" class="underline font-bold text-rose-700">🎵 Lo-Fi Loop: On</button>
+    </div>
+  </footer>
+
+  <!-- Optional Cloud Sync Bridge (safely no-ops when ./cupidboard-cloud.js is absent) -->
+  <script type="module">
+    try {
+      const cloud = await import("./cupidboard-cloud.js");
+      window.__CUPID_CLOUD__ = cloud;
+      window.dispatchEvent(new CustomEvent("cupidboard:cloud-ready"));
+    } catch (_) {
+      // Local-first mode: no external cloud module present.
+    }
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // LocalStorage keys for persisting profiles, matches, community items, and host settings
+      const STORAGE_KEYS = {
+        profiles: "cupidboard_profiles_v1",
+        matches: "cupidboard_matches_v1",
+        pitches: "cupidboard_pitches_v1",
+        suggestions: "cupidboard_suggestions_v1",
+        shoutouts: "cupidboard_shoutouts_v1",
+        supporterCodes: "cupidboard_supporter_codes_v1",
+        hostCard: "cupidboard_host_card_v1",
+        passcode: "cupidboard_passcode_v1",
+        skipGreeting: "cupidboard_skip_greeting_v1",
+        audioEnabled: "cupidboard_audio_v1",
+        musicEnabled: "cupidboard_music_v1",
+        customQr: "cupidboard_custom_qr_v1",
+        qrBlocklist: "cupidboard_qr_blocklist_v1",
+        latestMatchId: "cupidboard_latest_match_id_v1"
+      };
+      // Web Audio chime synthesizer & soft lo-fi ambient loop
+      let audioEnabled = localStorage.getItem(STORAGE_KEYS.audioEnabled) !== "0";
+      let musicEnabled = localStorage.getItem(STORAGE_KEYS.musicEnabled) !== "0";
+      let audioCtx = null;
+      let musicTimer = null;
+      let musicStep = 0;
+
+      // Warm Maj7 / 9th lo-fi chords (Hz)
+      const LOFI_CHORDS = [
+        [261.63, 329.63, 392.0, 493.88], // Cmaj7
+        [220.0, 261.63, 329.63, 392.0],  // Am7
+        [174.61, 220.0, 261.63, 349.23], // Fmaj7
+        [196.0, 246.94, 293.66, 369.99]  // G6/9
+      ];
+
+      function ensureAudioContext() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type, peakGain, delaySec) {
+        const ctx = ensureAudioContext();
+        if (!ctx || ctx.state !== "running") return;
+        const start = ctx.currentTime + (delaySec || 0);
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, start);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(type === "triangle" ? 1800 : 950, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(peakGain || 0.03, start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(start);
+        osc.stop(start + duration + 0.03);
+      }
+
+      function playChime(type) {
+        if (!audioEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        if (type === "match") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+            playTone(n, 0.45, "triangle", 0.045, idx * 0.07);
+          });
+        } else {
+          playTone(587.33, 0.14, "sine", 0.03, 0);
+          playTone(880, 0.16, "sine", 0.02, 0.04);
+        }
+      }
+
+      function startLofiLoop() {
+        stopLofiLoop();
+        if (!musicEnabled || !audioEnabled) return;
+        const tick = () => {
+          if (!musicEnabled || !audioEnabled) return;
+          const ctx = ensureAudioContext();
+          if (!ctx || ctx.state !== "running") return;
+          const chord = LOFI_CHORDS[musicStep % LOFI_CHORDS.length];
+          // Soft warm pad chord
+          chord.slice(0, 3).forEach((freq, i) => {
+            playTone(freq, 2.3, "sine", 0.016, i * 0.05);
+          });
+          // Gentle Rhodes-like top chime
+          const note = chord[(musicStep + 2) % chord.length] * (musicStep % 2 === 0 ? 1 : 2);
+          playTone(note, 0.85, "triangle", 0.015, 0.35);
+          musicStep += 1;
+        };
+        tick();
+        musicTimer = setInterval(tick, 1900);
+      }
+
+      function stopLofiLoop() {
+        if (musicTimer) {
+          clearInterval(musicTimer);
+          musicTimer = null;
+        }
+      }
+
+      function syncAudioControls() {
+        const greetingAudioBtn = document.getElementById("btn-greeting-audio");
+        const headerMusicBtn = document.getElementById("btn-header-music");
+        const footerAudioBtn = document.getElementById("btn-footer-audio");
+        const footerMusicBtn = document.getElementById("btn-footer-music");
+
+        if (greetingAudioBtn) {
+          greetingAudioBtn.textContent = audioEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+        }
+        if (footerAudioBtn) {
+          footerAudioBtn.textContent = audioEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+        }
+        const musicActive = musicEnabled && audioEnabled;
+        if (headerMusicBtn) {
+          headerMusicBtn.textContent = musicActive ? "🎵 Music: On" : "🔇 Music: Off";
+          headerMusicBtn.setAttribute("aria-pressed", String(musicActive));
+          headerMusicBtn.classList.toggle("bg-amber-200", musicActive);
+          headerMusicBtn.classList.toggle("bg-white", !musicActive);
+        }
+        if (footerMusicBtn) {
+          footerMusicBtn.textContent = musicActive ? "🎵 Lo-Fi Loop: On" : "🔇 Lo-Fi Loop: Off";
+        }
+      }
+
+      function toggleSound() {
+        audioEnabled = !audioEnabled;
+        try { localStorage.setItem(STORAGE_KEYS.audioEnabled, audioEnabled ? "1" : "0"); } catch (_) {}
+        if (audioEnabled) {
+          ensureAudioContext();
+          playChime("click");
+          startLofiLoop();
+        } else {
+          stopLofiLoop();
+        }
+        syncAudioControls();
+        showToast(audioEnabled ? "Sound enabled" : "Sound muted");
+      }
+
+      function toggleMusic() {
+        if (!audioEnabled && !musicEnabled) {
+          audioEnabled = true;
+          try { localStorage.setItem(STORAGE_KEYS.audioEnabled, "1"); } catch (_) {}
+        }
+        musicEnabled = !musicEnabled;
+        try { localStorage.setItem(STORAGE_KEYS.musicEnabled, musicEnabled ? "1" : "0"); } catch (_) {}
+        if (musicEnabled && audioEnabled) {
+          ensureAudioContext();
+          startLofiLoop();
+          playChime("click");
+          showToast("Lo-fi music playing");
+        } else {
+          stopLofiLoop();
+          showToast("Lo-fi music paused");
+        }
+        syncAudioControls();
+      }
+
+      // Unlock Web Audio reliably on the first user gesture
+      function initAudioUnlock() {
+        const unlock = () => {
+          const ctx = ensureAudioContext();
+          if (ctx && ctx.state === "running" && musicEnabled && audioEnabled && !musicTimer) {
+            startLofiLoop();
+          }
+          syncAudioControls();
+        };
+        document.addEventListener("pointerdown", unlock, { passive: true });
+        document.addEventListener("keydown", unlock, { passive: true });
+
+        document.getElementById("btn-header-music")?.addEventListener("click", toggleMusic);
+        document.getElementById("btn-footer-music")?.addEventListener("click", toggleMusic);
+        document.getElementById("btn-footer-audio")?.addEventListener("click", toggleSound);
+      }
+
+      function safeReadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed ?? fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function safeWriteJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function escapeHTML(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // Toast notification (replaces alert/confirm)
+      function showToast(message) {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+        const el = document.createElement("div");
+        el.className = "zine-card-soft px-4 py-2.5 text-xs font-mono-zine font-bold text-[#23171d] bg-white shadow-[3px_3px_0_#23171d] transition-opacity duration-300";
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 320);
+        }, 2400);
+      }
+
+      // Clipboard helper with iframe-safe fallback
+      function copyWithFallback(text, successMsg) {
+        const val = String(text ?? "");
+        const done = () => showToast(successMsg || "Copied!");
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(val).then(done).catch(() => {
+            execCopy(val);
+            done();
+          });
+        } else {
+          execCopy(val);
+          done();
+        }
+      }
+
+      function execCopy(val) {
+        const ta = document.createElement("textarea");
+        ta.value = val;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+        } catch (_) {}
+        ta.remove();
+      }
+
+      const DEFAULT_HOST_CARD = {
+        handle: "Lowkey Host",
+        promptBadge: "What's your pitch?",
+        bio: "Anonymous pitch desk — drop your best 2-sentence pitch for the host.",
+        dealbreakers: "Private"
+      };
+
+      const REFERENCE_PROFILE = {
+        id: "ref_lsyxdtny",
+        isReference: true,
+        avatar: "📚",
+        handle: "@lsyxdtny",
+        twt: "@lsyxdtny",
+        insta: "lesyeuxdetiny",
+        age: 25,
+        vibe: "Indie Bookworm",
+        location: "Bataan & Manila, Philippines",
+        workStatus: "Working",
+        jobTitle: "Engineer / Project Coordinator",
+        orientation: "WLW",
+        ageBracket: "24–30",
+        type: "femmes",
+        loveLanguage: "quality time",
+        ldr: "yay",
+        selfDesc: "Cool, friendly, and wise. Easy to talk to, hard to rattle, and big on loyalty.",
+        typeDesc: "Good at her job—especially engineers or nurses. I value someone with a stable career, financial independence, and real pride in what they do.",
+        hobbies: "Watching movies and reading",
+        stans: "Jennie, Blackpink, Lena and Miu, also Ling & Orm",
+        favMedia: "Friends and Gossip Girl",
+        celebCrushes: "Jennie Kim and Miu Natsha",
+        resembles: "Jennie",
+        redFlags: "I'm picky",
+        avoidRedFlags: "No future plans, no income, and no accountability. Ambition doesn't have to be loud, just real.",
+        idealDate: "Matcha Date, Shopping Date",
+        bio: "I like girls and their pretty gummy smiles—the kind that light up a whole room. Big fan of good laughs, late-night talks, and effortless chemistry.",
+        finalNotes: "I'm the author of this website and I want to find my match too hahaha"
+      };
+
+      const AVATARS = ["🧸", "🍓", "📚", "🌿", "✨", "🐶", "🎧", "☕", "🌙", "🍒", "🎀", "🦋"];
+
+      // Application state
+      const state = {
+        profiles: safeReadJSON(STORAGE_KEYS.profiles, []),
+        matches: safeReadJSON(STORAGE_KEYS.matches, []),
+        pitches: safeReadJSON(STORAGE_KEYS.pitches, []),
+        suggestions: safeReadJSON(STORAGE_KEYS.suggestions, []),
+        shoutouts: safeReadJSON(STORAGE_KEYS.shoutouts, []),
+        supporterCodes: safeReadJSON(STORAGE_KEYS.supporterCodes, []),
+        hostCard: { ...DEFAULT_HOST_CARD, ...safeReadJSON(STORAGE_KEYS.hostCard, {}) },
+        passcode: localStorage.getItem(STORAGE_KEYS.passcode) || "K04042001",
+        latestMatchId: localStorage.getItem(STORAGE_KEYS.latestMatchId) || "",
+        unlocked: false,
+        failedAttempts: 0,
+        lockoutUntil: 0,
+        currentMode: "pool"
+      };
+
+      // Tab navigation controller
+      function setMode(mode) {
+        const validModes = ["pool", "matches", "dateyou", "suggestions", "support", "board", "host"];
+        const target = validModes.includes(mode) ? mode : "pool";
+        state.currentMode = target;
+
+        document.querySelectorAll(".mode-view").forEach((sec) => {
+          sec.classList.toggle("hidden", sec.id !== `view-${target}`);
+        });
+
+        document.querySelectorAll(".mode-tab").forEach((btn) => {
+          const m = btn.dataset.mode;
+          const isActive = m === target;
+          btn.classList.remove("bg-rose-500", "text-white", "bg-[#fffdfb]", "text-[#23171d]", "bg-[#23171d]");
+          if (isActive) {
+            btn.classList.add("bg-rose-500", "text-white");
+          } else if (m === "host") {
+            btn.classList.add("bg-[#23171d]", "text-white");
+          } else {
+            btn.classList.add("bg-[#fffdfb]", "text-[#23171d]");
+          }
+        });
+
+        if (target === "matches") renderMatches();
+        if (target === "board") renderBoard();
+        if (target === "suggestions") renderSuggestions();
+        if (target === "host") renderHostWorkspace();
+        if (target === "support") renderShoutouts();
+      }
+
+      document.querySelectorAll(".mode-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setMode(btn.dataset.mode);
+          playChime("click");
+        });
+      });
+
+      // Opening greeting overlay & floating particles
+      function initGreeting() {
+        const overlay = document.getElementById("opening-greeting");
+        const effects = document.getElementById("greeting-effects");
+        const audioBtn = document.getElementById("btn-greeting-audio");
+        const skipCb = document.getElementById("greeting-skip-checkbox");
+
+        const syncAudioBtn = () => {
+          if (audioBtn) audioBtn.textContent = audioEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+        };
+        syncAudioBtn();
+
+        if (effects) {
+          const glyphs = ["💘", "✨", "💖", "🌸", "💌"];
+          for (let i = 0; i < 10; i++) {
+            const span = document.createElement("span");
+            span.className = "greeting-float text-2xl";
+            span.textContent = glyphs[i % glyphs.length];
+            span.style.left = `${(i * 10 + 4) % 94}%`;
+            span.style.bottom = "-20px";
+            span.style.setProperty("--dur", `${3.6 + (i % 4) * 0.7}s`);
+            span.style.setProperty("--delay", `${(i % 5) * 0.45}s`);
+            effects.appendChild(span);
+          }
+        }
+
+        const closeGreeting = (nextMode) => {
+          if (skipCb && skipCb.checked) {
+            try { localStorage.setItem(STORAGE_KEYS.skipGreeting, "1"); } catch (_) {}
+          }
+          if (overlay) {
+            overlay.style.opacity = "0";
+            setTimeout(() => overlay.classList.add("hidden"), 280);
+          }
+          if (nextMode) setMode(nextMode);
+        };
+
+        if (localStorage.getItem(STORAGE_KEYS.skipGreeting) === "1" && overlay) {
+          overlay.classList.add("hidden");
+        }
+
+        document.getElementById("btn-greeting-pool")?.addEventListener("click", () => { playChime("click"); closeGreeting("pool"); });
+        document.getElementById("btn-greeting-dateyou")?.addEventListener("click", () => { playChime("click"); closeGreeting("dateyou"); });
+        document.getElementById("btn-greeting-enter")?.addEventListener("click", () => { playChime("click"); closeGreeting(null); });
+        audioBtn?.addEventListener("click", () => {
+          toggleSound();
+        });
+        syncAudioControls();
+      }
+
+      // Sticker avatar picker
+      function initAvatarPicker() {
+        const picker = document.getElementById("avatar-picker");
+        const preview = document.getElementById("avatar-selected-preview");
+        const hiddenInput = document.querySelector('#profile-form input[name="avatar"]');
+        const collapse = document.getElementById("avatar-collapse");
+        if (!picker || !hiddenInput) return;
+
+        picker.innerHTML = "";
+        AVATARS.forEach((emoji) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "zine-btn w-9 h-9 flex items-center justify-center text-lg bg-white";
+          btn.textContent = emoji;
+          btn.addEventListener("click", () => {
+            hiddenInput.value = emoji;
+            if (preview) preview.textContent = emoji;
+            if (collapse) collapse.open = false;
+            playChime("click");
+          });
+          picker.appendChild(btn);
+        });
+      }
+
+      // Toggle "Other" custom text inputs
+      function wireOtherToggle(selectId, inputId) {
+        const sel = document.getElementById(selectId);
+        const inp = document.getElementById(inputId);
+        if (!sel || !inp) return;
+        const sync = () => inp.classList.toggle("hidden", sel.value !== "Other");
+        sel.addEventListener("change", sync);
+        sync();
+      }
+
+      // Compatibility engine (75%+ threshold, scores hidden on public cards)
+      function tokens(str) {
+        return String(str || "")
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((t) => t.length >= 3);
+      }
+
+      function computeCompatibility(a, b) {
+        if (!a || !b || a.id === b.id) return 0;
+
+        const oriA = (a.orientation || "").toLowerCase();
+        const oriB = (b.orientation || "").toLowerCase();
+        const aIsOpen = oriA.includes("open") || oriA.includes("bi") || oriA.includes("pan") || oriA.includes("queer");
+        const bIsOpen = oriB.includes("open") || oriB.includes("bi") || oriB.includes("pan") || oriB.includes("queer");
+        const oriMatch = oriA === oriB || aIsOpen || bIsOpen;
+        if (!oriMatch) return 0;
+
+        const brA = (a.ageBracket || "").toLowerCase();
+        const brB = (b.ageBracket || "").toLowerCase();
+        const bracketMatch = brA === brB || brA === "any" || brB === "any";
+        if (!bracketMatch) return 0;
+
+        let score = 42;
+        if (a.vibe && b.vibe && a.vibe === b.vibe) score += 16;
+        if (a.loveLanguage && b.loveLanguage && a.loveLanguage === b.loveLanguage) score += 10;
+        if (a.ldr && b.ldr && a.ldr === b.ldr) score += 8;
+        if (a.location && b.location && a.location.trim().toLowerCase() === b.location.trim().toLowerCase()) score += 10;
+
+        const setA = new Set([
+          ...tokens(a.hobbies),
+          ...tokens(a.stans),
+          ...tokens(a.favMedia),
+          ...tokens(a.idealDate),
+          ...tokens(a.bio)
+        ]);
+        const setB = new Set([
+          ...tokens(b.hobbies),
+          ...tokens(b.stans),
+          ...tokens(b.favMedia),
+          ...tokens(b.idealDate),
+          ...tokens(b.bio)
+        ]);
+        let overlap = 0;
+        setA.forEach((t) => { if (setB.has(t)) overlap++; });
+        score += Math.min(18, overlap * 6);
+
+        return Math.min(100, score);
+      }
+
+      function findBestPair(profiles) {
+        if (!Array.isArray(profiles) || profiles.length < 2) return null;
+        let best = null;
+        for (let i = 0; i < profiles.length; i++) {
+          for (let j = i + 1; j < profiles.length; j++) {
+            const score = computeCompatibility(profiles[i], profiles[j]);
+            if (score >= 75 && (!best || score > best.score)) {
+              best = { a: profiles[i], b: profiles[j], score };
+            }
+          }
+        }
+        return best;
+      }
+
+      function recordMatchIfNew(pair) {
+        if (!pair) return null;
+        const ids = [pair.a.id, pair.b.id].sort().join("::");
+        const existing = state.matches.find((m) => m.pairKey === ids);
+        if (existing) {
+          state.latestMatchId = existing.id;
+          try { localStorage.setItem(STORAGE_KEYS.latestMatchId, existing.id); } catch (_) {}
+          return existing;
+        }
+        const reasons = [];
+        if (pair.a.vibe === pair.b.vibe) reasons.push(`Same ${pair.a.vibe} energy`);
+        if (pair.a.location && pair.b.location && pair.a.location.toLowerCase() === pair.b.location.toLowerCase()) {
+          reasons.push(`Both in ${pair.a.location}`);
+        }
+        const dateIdea = pair.a.idealDate || pair.b.idealDate || "Coffee & a walk";
+        const matchObj = {
+          id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          pairKey: ids,
+          aHandle: pair.a.handle,
+          aAvatar: pair.a.avatar || "🧸",
+          bHandle: pair.b.handle,
+          bAvatar: pair.b.avatar || "🍓",
+          reason: reasons.length ? reasons.join(" • ") : "Mutual vibe & preferences",
+          idealDate: dateIdea,
+          createdAt: new Date().toISOString()
+        };
+        state.matches.unshift(matchObj);
+        safeWriteJSON(STORAGE_KEYS.matches, state.matches);
+        state.latestMatchId = matchObj.id;
+        try { localStorage.setItem(STORAGE_KEYS.latestMatchId, matchObj.id); } catch (_) {}
+
+        const cloud = window.__CUPID_CLOUD__;
+        if (cloud?.saveMatch) {
+          Promise.resolve(cloud.saveMatch(matchObj)).catch(() => {});
+        }
+        return matchObj;
+      }
+
+      function renderAutoMatchCard(pair, celebrate) {
+        const card = document.getElementById("auto-match-card");
+        const hint = document.getElementById("pool-count-hint");
+        if (hint) hint.textContent = `${state.profiles.length} ${state.profiles.length === 1 ? "entry" : "entries"} in pool`;
+        if (!card) return;
+
+        card.classList.remove("match-card-celebrate");
+
+        if (!pair) {
+          card.innerHTML = `
+            <div class="font-mono-zine text-xs uppercase text-rose-600 font-bold">Waiting for entries</div>
+            <h3 class="font-serif-zine text-2xl font-bold">No match yet</h3>
+            <p class="text-sm text-[#523f49]">
+              Matches appear once at least 2 entries are in the pool and a candidate clears the 75% compatibility threshold.
+            </p>
+          `;
+          return;
+        }
+
+        const dateIdea = pair.a.idealDate || pair.b.idealDate || "Coffee & a walk";
+        card.innerHTML = `
+          <div class="font-mono-zine text-xs uppercase text-rose-600 font-bold">💘 Mutual Spark Detected</div>
+          <div class="flex flex-wrap items-center gap-2 text-2xl font-serif-zine font-bold">
+            <span>${escapeHTML(pair.a.avatar || "🧸")} ${escapeHTML(pair.a.handle)}</span>
+            <span class="text-rose-500">×</span>
+            <span>${escapeHTML(pair.b.avatar || "🍓")} ${escapeHTML(pair.b.handle)}</span>
+          </div>
+          <p class="text-sm text-[#523f49]">
+            ${escapeHTML(pair.a.vibe)} • 🗓️ Ideal first date: ${escapeHTML(dateIdea)}
+          </p>
+          <p class="text-xs text-[#6c5560]">
+            Say hi, share a favorite spot, and keep it light. Scores stay hidden on public cards.
+          </p>
+        `;
+
+        if (celebrate) {
+          card.classList.add("match-card-celebrate");
+          const emojis = ["💘", "✨", "💖", "🎉"];
+          for (let i = 0; i < 6; i++) {
+            const p = document.createElement("span");
+            p.className = "match-particle text-lg";
+            p.textContent = emojis[i % emojis.length];
+            p.style.left = `${15 + i * 14}%`;
+            p.style.bottom = "12px";
+            p.style.setProperty("--tx", `${(i - 2.5) * 26}px`);
+            p.style.setProperty("--ty", `${-55 - (i % 3) * 18}px`);
+            p.style.setProperty("--delay", `${i * 0.06}s`);
+            card.appendChild(p);
+          }
+          playChime("match");
+        }
+      }
+
+      // Profile submission & manual match search
+      function initProfileForm() {
+        const form = document.getElementById("profile-form");
+        if (!form) return;
+
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          const handle = String(fd.get("handle") || "").trim();
+          const twt = String(fd.get("twt") || "").trim();
+          const age = Number(fd.get("age"));
+          if (!handle || !twt || !age || age < 18) {
+            showToast("Please fill out required fields (age 18+).");
+            return;
+          }
+
+          const pickValue = (mainKey, otherKey) => {
+            const v = String(fd.get(mainKey) || "").trim();
+            if (v === "Other") return String(fd.get(otherKey) || "Other").trim() || "Other";
+            return v;
+          };
+
+          const profile = {
+            id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            avatar: String(fd.get("avatar") || "🧸"),
+            handle,
+            vibe: String(fd.get("vibe") || "Soft Cottagecore"),
+            orientation: pickValue("orientation", "orientationOther"),
+            ageBracket: pickValue("ageBracket", "ageBracketOther"),
+            twt,
+            age,
+            insta: String(fd.get("insta") || "").trim(),
+            workStatus: String(fd.get("workStatus") || ""),
+            jobTitle: String(fd.get("jobTitle") || "").trim(),
+            location: String(fd.get("location") || "").trim(),
+            type: pickValue("type", "typeOther"),
+            loveLanguage: pickValue("loveLanguage", "loveLanguageOther"),
+            ldr: pickValue("ldr", "ldrOther"),
+            selfDesc: String(fd.get("selfDesc") || "").trim(),
+            typeDesc: String(fd.get("typeDesc") || "").trim(),
+            redFlags: String(fd.get("redFlags") || "").trim(),
+            avoidRedFlags: String(fd.get("avoidRedFlags") || "").trim(),
+            hobbies: String(fd.get("hobbies") || "").trim(),
+            stans: String(fd.get("stans") || "").trim(),
+            favMedia: String(fd.get("favMedia") || "").trim(),
+            idealDate: String(fd.get("idealDate") || "").trim(),
+            bio: String(fd.get("bio") || "").trim(),
+            finalNotes: String(fd.get("finalNotes") || "").trim(),
+            createdAt: new Date().toISOString()
+          };
+
+          state.profiles.unshift(profile);
+          safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+
+          const cloud = window.__CUPID_CLOUD__;
+          if (cloud?.savePublicProfile) {
+            Promise.resolve(cloud.savePublicProfile(profile)).catch(() => {});
+          }
+          if (cloud?.savePrivateProfileDetails) {
+            Promise.resolve(cloud.savePrivateProfileDetails(profile)).catch(() => {});
+          }
+
+          form.reset();
+          const preview = document.getElementById("avatar-selected-preview");
+          if (preview) preview.textContent = "🧸";
+          ["orientation-other", "bracket-other", "type-other", "love-other", "ldr-other"].forEach((id) => {
+            document.getElementById(id)?.classList.add("hidden");
+          });
+
+          const best = findBestPair(state.profiles);
+          if (best) {
+            recordMatchIfNew(best);
+            renderAutoMatchCard(best, true);
+            showToast("Card saved & match found!");
+          } else {
+            renderAutoMatchCard(null, false);
+            showToast("Card added to the pool!");
+          }
+          renderMatches();
+          renderBoard();
+          renderHostWorkspace();
+        });
+
+        document.getElementById("btn-find-match")?.addEventListener("click", () => {
+          const best = findBestPair(state.profiles);
+          if (best) {
+            recordMatchIfNew(best);
+            renderAutoMatchCard(best, true);
+            renderMatches();
+            showToast("Match updated!");
+          } else {
+            renderAutoMatchCard(null, false);
+            showToast("No 75%+ match yet.");
+          }
+        });
+      }
+
+      // Matches archive renderer
+      function renderMatches() {
+        const totalEl = document.getElementById("matches-total-count");
+        const recentEl = document.getElementById("matches-recent-count");
+        const allList = document.getElementById("all-matches-list");
+        const recentList = document.getElementById("recent-matches-list");
+
+        if (totalEl) totalEl.textContent = String(state.matches.length);
+        const recent = state.matches.slice(0, 10);
+        if (recentEl) recentEl.textContent = String(recent.length);
+
+        const renderItem = (m) => {
+          const isLatest = m.id === state.latestMatchId;
+          return `
+            <div class="zine-card-soft p-3.5 space-y-1 ${isLatest ? "match-card-celebrate" : ""}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-serif-zine font-bold text-base">
+                  ${escapeHTML(m.aAvatar)} ${escapeHTML(m.aHandle)} <span class="text-rose-500">×</span> ${escapeHTML(m.bAvatar)} ${escapeHTML(m.bHandle)}
+                </div>
+                ${isLatest ? '<span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white">NEW</span>' : ""}
+              </div>
+              <p class="text-xs text-[#523f49]">${escapeHTML(m.reason)} • 🗓️ ${escapeHTML(m.idealDate)}</p>
+            </div>
+          `;
+        };
+
+        if (allList) {
+          allList.innerHTML = state.matches.length
+            ? state.matches.map(renderItem).join("")
+            : '<p class="text-xs text-[#6c5560]">No matches recorded yet.</p>';
+        }
+        if (recentList) {
+          recentList.innerHTML = recent.length
+            ? recent.map(renderItem).join("")
+            : '<p class="text-xs text-[#6c5560]">Recent matches will appear here.</p>';
+        }
+      }
+
+      // Host card preview & "Would I Date You?" verdict stamper
+      function syncHostPreview() {
+        const h = state.hostCard || DEFAULT_HOST_CARD;
+        const handleEl = document.getElementById("host-preview-handle");
+        const badgeEl = document.getElementById("host-preview-prompt-badge");
+        const bioEl = document.getElementById("host-preview-bio");
+        const dealEl = document.getElementById("host-preview-dealbreakers");
+        if (handleEl) handleEl.textContent = "Lowkey Host";
+        if (badgeEl) badgeEl.textContent = h.promptBadge || "What's your pitch?";
+        if (bioEl) bioEl.textContent = "Anonymous pitch desk — drop your best 2-sentence pitch for the host.";
+        if (dealEl) dealEl.textContent = "Private";
+      }
+
+      function initPitchForm() {
+        const form = document.getElementById("pitch-form");
+        const resultBox = document.getElementById("verdict-result");
+        const stampEl = document.getElementById("verdict-stamp");
+        const reasonEl = document.getElementById("verdict-reason");
+        const copyBtn = document.getElementById("btn-copy-verdict");
+        if (!form) return;
+
+        let lastFormatted = "";
+
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          const applicant = String(fd.get("applicant") || "").trim();
+          const verdict = String(fd.get("verdict") || "APPROVED");
+          const pitch = String(fd.get("pitch") || "").trim();
+          if (!applicant || !pitch) return;
+
+          const hostHandle = state.hostCard.handle || "@lsyxdtny";
+          lastFormatted = `CupidBoard Verdict for ${applicant} (Lowkey Host): ${verdict} — "${pitch}"`;
+
+          state.pitches.unshift({
+            id: "pitch_" + Date.now(),
+            applicant,
+            verdict,
+            pitch,
+            hostHandle,
+            createdAt: new Date().toISOString()
+          });
+          safeWriteJSON(STORAGE_KEYS.pitches, state.pitches);
+
+          if (stampEl) stampEl.textContent = verdict;
+          if (reasonEl) reasonEl.textContent = `${applicant}: "${pitch}"`;
+          if (resultBox) resultBox.classList.remove("hidden");
+          renderHostWorkspace();
+          playChime("match");
+          showToast("Verdict stamped!");
+        });
+
+        copyBtn?.addEventListener("click", () => {
+          if (lastFormatted) copyWithFallback(lastFormatted, "Verdict copied!");
+        });
+      }
+
+      // Suggestions presets, voting & rendering
+      function initSuggestions() {
+        const form = document.getElementById("suggestion-form");
+        document.querySelectorAll(".preset-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const parts = String(btn.dataset.preset || "").split("|");
+            if (!form) return;
+            const cat = form.querySelector('select[name="category"]');
+            const title = form.querySelector('input[name="title"]');
+            const details = form.querySelector('textarea[name="details"]');
+            if (cat && parts[0]) cat.value = parts[0];
+            if (title && parts[1]) title.value = parts[1];
+            if (details && parts[2]) details.value = parts[2];
+            playChime("click");
+          });
+        });
+
+        form?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          const title = String(fd.get("title") || "").trim();
+          const details = String(fd.get("details") || "").trim();
+          if (!title || !details) return;
+
+          state.suggestions.unshift({
+            id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            author: String(fd.get("author") || "Anonymous").trim() || "Anonymous",
+            category: String(fd.get("category") || "Segment Format"),
+            title,
+            details,
+            votes: 1,
+            status: "Open",
+            createdAt: new Date().toISOString()
+          });
+          safeWriteJSON(STORAGE_KEYS.suggestions, state.suggestions);
+          form.reset();
+          renderSuggestions();
+          renderHostWorkspace();
+          showToast("Suggestion sent!");
+        });
+      }
+
+      function renderSuggestions() {
+        const list = document.getElementById("suggestions-list");
+        const count = document.getElementById("suggestions-count");
+        if (count) count.textContent = `${state.suggestions.length} ${state.suggestions.length === 1 ? "idea" : "ideas"}`;
+        if (!list) return;
+
+        if (!state.suggestions.length) {
+          list.innerHTML = '<p class="text-xs text-[#6c5560]">No suggestions yet. Pitch the first idea!</p>';
+          return;
+        }
+
+        list.innerHTML = state.suggestions.map((s) => `
+          <div class="zine-card-soft p-3.5 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(s.category)}</span>
+              <span class="font-mono-zine text-[10px] font-bold text-rose-600">${escapeHTML(s.status || "Open")}</span>
+            </div>
+            <h4 class="font-serif-zine font-bold text-base">${escapeHTML(s.title)}</h4>
+            <p class="text-xs text-[#523f49]">${escapeHTML(s.details)}</p>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] font-mono-zine text-[#6c5560]">by ${escapeHTML(s.author)}</span>
+              <button type="button" data-upvote="${escapeHTML(s.id)}" class="upvote-btn zine-btn px-2.5 py-1 text-[11px] font-bold bg-white">▲ ${s.votes || 0}</button>
+            </div>
+          </div>
+        `).join("");
+
+        list.querySelectorAll(".upvote-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.upvote;
+            const item = state.suggestions.find((x) => x.id === id);
+            if (item) {
+              item.votes = (item.votes || 0) + 1;
+              safeWriteJSON(STORAGE_KEYS.suggestions, state.suggestions);
+              renderSuggestions();
+              playChime("click");
+            }
+          });
+        });
+      }
+
+      // Support QR modal, upload/reset, BPI details & shoutouts
+      let selectedTipLabel = "🥐 Pastry + Latte";
+      let pendingReceiptDataUrl = "";
+      let pendingReceiptName = "";
+      let pendingReceiptFingerprint = "";
+
+      // Compute a lightweight 16x16 grayscale fingerprint so QR images can't be reused as receipts
+      function computeImageFingerprint(dataUrlOrSrc) {
+        return new Promise((resolve) => {
+          if (!dataUrlOrSrc) return resolve("");
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            try {
+              const canvas = document.createElement("canvas");
+              canvas.width = 16;
+              canvas.height = 16;
+              const ctx = canvas.getContext("2d");
+              if (!ctx) return resolve("");
+              ctx.drawImage(img, 0, 0, 16, 16);
+              const data = ctx.getImageData(0, 0, 16, 16).data;
+              let avg = 0;
+              const lum = [];
+              for (let i = 0; i < data.length; i += 4) {
+                const y = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                lum.push(y);
+                avg += y;
+              }
+              avg /= lum.length || 1;
+              const bits = lum.map((v) => (v >= avg ? "1" : "0")).join("");
+              resolve(bits);
+            } catch (_) {
+              resolve("");
+            }
+          };
+          img.onerror = () => resolve("");
+          img.src = dataUrlOrSrc;
+        });
+      }
+
+      function hammingDistance(a, b) {
+        if (!a || !b || a.length !== b.length) return 999;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) {
+          if (a[i] !== b[i]) diff++;
+        }
+        return diff;
+      }
+
+      function buildSupportNote() {
+        const customAmt = document.getElementById("support-custom-amount")?.value.trim() || "";
+        const refTag = (document.getElementById("support-ref-tag")?.value.trim() || "CUPID-MATCH").toUpperCase();
+        const tierText = customAmt ? `₱${customAmt} Custom` : selectedTipLabel;
+        const hostHandle = state.hostCard.handle || "@lsyxdtny";
+        return `Selected: ${tierText} • Ref: ${refTag} • Host: ${hostHandle}`;
+      }
+
+      function syncSupportNote() {
+        const box = document.getElementById("tip-note-box");
+        if (box) box.textContent = buildSupportNote();
+      }
+
+      function initSupport() {
+        const qrImg = document.getElementById("support-qr-img");
+        const qrFallback = document.getElementById("support-qr-fallback");
+        const modal = document.getElementById("qr-modal");
+        const modalImg = document.getElementById("qr-modal-img");
+
+        const readBlocklist = () => safeReadJSON(STORAGE_KEYS.qrBlocklist, []);
+        const rememberQrFingerprint = async (src) => {
+          const fp = await computeImageFingerprint(src);
+          if (!fp) return;
+          const list = readBlocklist();
+          if (!list.some((existing) => hammingDistance(fp, existing) <= 14)) {
+            list.push(fp);
+            safeWriteJSON(STORAGE_KEYS.qrBlocklist, list.slice(-12));
+          }
+        };
+
+        const customQr = localStorage.getItem(STORAGE_KEYS.customQr);
+        const applyQrSrc = (src) => {
+          const targetSrc = src || "Donations_2.jpg";
+          if (qrImg) {
+            qrImg.dataset.fallbackStage = targetSrc === "Donations_2.jpg" ? "secondary" : "custom";
+            qrImg.src = targetSrc;
+          }
+          if (modalImg) {
+            modalImg.dataset.fallbackStage = targetSrc === "Donations_2.jpg" ? "secondary" : "custom";
+            modalImg.src = targetSrc;
+          }
+        };
+
+        if (customQr) {
+          applyQrSrc(customQr);
+        } else {
+          applyQrSrc("Donations_2.jpg");
+          rememberQrFingerprint("Donations.jpg");
+          rememberQrFingerprint("Donations.jng.png");
+        }
+
+        const wireQrFallbacks = (imgEl, isPrimaryCard) => {
+          if (!imgEl) return;
+          imgEl.addEventListener("error", () => {
+            const stage = imgEl.dataset.fallbackStage || "secondary";
+            if (stage === "secondary") {
+              imgEl.dataset.fallbackStage = "jng";
+              imgEl.src = "Donations.jpg";
+              return;
+            }
+            if (stage === "jng") {
+              imgEl.dataset.fallbackStage = "svg";
+              imgEl.src = "Donations.jng.png";
+              return;
+            }
+            if (isPrimaryCard) {
+              imgEl.classList.add("hidden");
+              qrFallback?.classList.remove("hidden");
+            }
+          });
+          imgEl.addEventListener("load", () => {
+            if (isPrimaryCard) {
+              imgEl.classList.remove("hidden");
+              qrFallback?.classList.add("hidden");
+            }
+          });
+        };
+
+        wireQrFallbacks(qrImg, true);
+        wireQrFallbacks(modalImg, false);
+
+        if (qrImg) {
+          qrImg.addEventListener("click", () => {
+            if (modalImg && qrImg) modalImg.src = qrImg.src;
+            modal?.classList.remove("hidden");
+          });
+        }
+
+        document.getElementById("btn-open-qr-modal")?.addEventListener("click", () => {
+          if (modalImg && qrImg) modalImg.src = qrImg.src;
+          modal?.classList.remove("hidden");
+        });
+        document.getElementById("btn-close-qr-modal")?.addEventListener("click", () => modal?.classList.add("hidden"));
+        modal?.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.add("hidden");
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") modal?.classList.add("hidden");
+        });
+
+        document.querySelectorAll(".tip-tier-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedTipLabel = btn.dataset.tier || "🥐 Pastry + Latte";
+            const amt = document.getElementById("support-custom-amount");
+            if (amt) amt.value = "";
+            syncSupportNote();
+            playChime("click");
+            showToast(`Selected ${selectedTipLabel}`);
+          });
+        });
+
+        const bankToggleBtn = document.getElementById("btn-toggle-bank-details");
+        const bankDetailsPanel = document.getElementById("bank-details-panel");
+        bankToggleBtn?.addEventListener("click", () => {
+          if (!bankDetailsPanel) return;
+          const isHidden = bankDetailsPanel.classList.toggle("hidden");
+          const expanded = !isHidden;
+          bankToggleBtn.setAttribute("aria-expanded", String(expanded));
+          bankToggleBtn.textContent = expanded ? "🏦 Hide Bank Details" : "🏦 View Bank Details";
+          playChime("click");
+        });
+
+        document.getElementById("btn-copy-account-name")?.addEventListener("click", () => {
+          copyWithFallback("Donations", "Account Name (Donations) copied!");
+        });
+        document.getElementById("btn-copy-account-number")?.addEventListener("click", () => {
+          copyWithFallback("0809400235", "BPI Account number (0809400235) copied!");
+        });
+        document.getElementById("support-custom-amount")?.addEventListener("input", syncSupportNote);
+        document.getElementById("support-ref-tag")?.addEventListener("input", syncSupportNote);
+        document.getElementById("btn-copy-tip-note")?.addEventListener("click", () => {
+          copyWithFallback(buildSupportNote(), "Reference note copied!");
+        });
+
+        const receiptInput = document.getElementById("shoutout-receipt-input");
+        const receiptLabel = document.getElementById("shoutout-receipt-label");
+        const receiptWrap = document.getElementById("shoutout-receipt-preview-wrap");
+        const receiptImg = document.getElementById("shoutout-receipt-preview");
+
+        const resetReceipt = () => {
+          pendingReceiptDataUrl = "";
+          pendingReceiptName = "";
+          pendingReceiptFingerprint = "";
+          if (receiptInput) receiptInput.value = "";
+          if (receiptLabel) receiptLabel.textContent = "Receipt screenshot (optional, for host check)";
+          if (receiptImg) receiptImg.src = "";
+          receiptWrap?.classList.add("hidden");
+        };
+
+        receiptInput?.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const url = String(reader.result || "");
+            const fp = await computeImageFingerprint(url);
+
+            const qrCandidates = [
+              localStorage.getItem(STORAGE_KEYS.customQr) || "",
+              qrImg?.currentSrc || qrImg?.src || "",
+              "Donations_2.jpg",
+              "Donations.jpg",
+              "Donations.jng.png"
+            ].filter(Boolean);
+
+            let matchesQr = false;
+            if (fp) {
+              if (readBlocklist().some((blockedFp) => hammingDistance(fp, blockedFp) <= 22)) {
+                matchesQr = true;
+              }
+              for (const src of qrCandidates) {
+                const qrFp = await computeImageFingerprint(src);
+                if (qrFp && hammingDistance(fp, qrFp) <= 22) {
+                  matchesQr = true;
+                  break;
+                }
+              }
+            }
+
+            if (matchesQr) {
+              resetReceipt();
+              showToast("QR code images can't be attached as a receipt.");
+              return;
+            }
+
+            const alreadyUsed = fp && state.shoutouts.some(
+              (s) => s.receiptFingerprint && hammingDistance(fp, s.receiptFingerprint) <= 12
+            );
+            if (alreadyUsed) {
+              resetReceipt();
+              showToast("That receipt was already used on a shoutout.");
+              return;
+            }
+
+            pendingReceiptDataUrl = url;
+            pendingReceiptName = file.name || "receipt";
+            pendingReceiptFingerprint = fp;
+            if (receiptLabel) receiptLabel.textContent = `Receipt: ${pendingReceiptName}`;
+            if (receiptImg) receiptImg.src = pendingReceiptDataUrl;
+            receiptWrap?.classList.remove("hidden");
+            showToast("Receipt attached for host review");
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById("btn-clear-receipt")?.addEventListener("click", () => {
+          resetReceipt();
+          showToast("Receipt cleared");
+        });
+
+        const toggleCodeBtn = document.getElementById("btn-toggle-supporter-code");
+        const codeRow = document.getElementById("supporter-code-row");
+        toggleCodeBtn?.addEventListener("click", () => {
+          if (!codeRow) return;
+          const isHidden = codeRow.classList.toggle("hidden");
+          toggleCodeBtn.setAttribute("aria-expanded", String(!isHidden));
+          playChime("click");
+        });
+
+        const shoutForm = document.getElementById("shoutout-form");
+        shoutForm?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(shoutForm);
+          const refCode = String(fd.get("refCode") || "").trim().toUpperCase();
+          if (refCode.length < 4) {
+            showToast("Enter a valid transfer reference (4+ chars).");
+            return;
+          }
+
+          const rawCode = String(fd.get("supporterCode") || "").trim().toUpperCase();
+          let status = "pending";
+          let redeemedCode = "";
+
+          if (rawCode) {
+            const matchedCode = state.supporterCodes.find(
+              (c) => String(c.code || "").toUpperCase() === rawCode && !c.usedAt
+            );
+            if (matchedCode) {
+              matchedCode.usedAt = new Date().toISOString();
+              redeemedCode = matchedCode.code;
+              status = "approved";
+              safeWriteJSON(STORAGE_KEYS.supporterCodes, state.supporterCodes);
+            } else {
+              showToast("Code invalid or already used — queued for host review.");
+            }
+          }
+
+          state.shoutouts.unshift({
+            id: "so_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+            name: String(fd.get("name") || "Anonymous").trim() || "Anonymous",
+            tierLabel: String(fd.get("tierLabel") || selectedTipLabel).trim() || selectedTipLabel,
+            refCode,
+            receiptDataUrl: pendingReceiptDataUrl || "",
+            receiptFingerprint: pendingReceiptFingerprint || "",
+            redeemedCode,
+            status,
+            message: String(fd.get("message") || "").trim(),
+            createdAt: new Date().toISOString()
+          });
+          safeWriteJSON(STORAGE_KEYS.shoutouts, state.shoutouts);
+          shoutForm.reset();
+          resetReceipt();
+          renderShoutouts();
+          renderHostWorkspace();
+          playChime(status === "approved" ? "match" : "click");
+          showToast(status === "approved" ? "Code redeemed! Shoutout is live." : "Submitted for host verification!");
+        });
+      }
+
+      function renderShoutouts() {
+        const list = document.getElementById("shoutouts-list");
+        if (!list) return;
+        const approved = state.shoutouts.filter((s) => s.status === "approved");
+        if (!approved.length) {
+          const pendingCount = state.shoutouts.filter((s) => s.status !== "approved").length;
+          list.innerHTML = pendingCount
+            ? `<p class="text-xs text-[#6c5560]">${pendingCount} shoutout${pendingCount === 1 ? "" : "s"} waiting for host verification.</p>`
+            : '<p class="text-xs text-[#6c5560]">No approved shoutouts yet. Be the first to support Cupid!</p>';
+          return;
+        }
+        list.innerHTML = approved.map((s) => `
+          <div class="zine-card-soft p-3 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-[#23171d]">${escapeHTML(s.name)}</span>
+              <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(s.tierLabel)}</span>
+            </div>
+            ${s.message ? `<p class="text-[#523f49]">${escapeHTML(s.message)}</p>` : ""}
+          </div>
+        `).join("");
+      }
+
+      // Passcode gating for Pool & Share + Host Tab
+      function checkPasscode(inputVal, statusEl) {
+        const now = Date.now();
+        if (state.lockoutUntil > now) {
+          const secs = Math.ceil((state.lockoutUntil - now) / 1000);
+          if (statusEl) {
+            statusEl.textContent = `Too many attempts. Try again in ${secs}s.`;
+            statusEl.classList.remove("hidden");
+          }
+          return false;
+        }
+        if (inputVal === state.passcode) {
+          state.unlocked = true;
+          state.failedAttempts = 0;
+          if (statusEl) statusEl.classList.add("hidden");
+          syncGates();
+          showToast("Unlocked!");
+          return true;
+        }
+        state.failedAttempts += 1;
+        if (state.failedAttempts >= 4) {
+          state.lockoutUntil = Date.now() + 20000;
+          state.failedAttempts = 0;
+        }
+        if (statusEl) {
+          statusEl.textContent = "Incorrect passcode.";
+          statusEl.classList.remove("hidden");
+        }
+        showToast("Incorrect passcode");
+        return false;
+      }
+
+      function syncGates() {
+        document.getElementById("board-tab-gate")?.classList.toggle("hidden", state.unlocked);
+        document.getElementById("board-tab-workspace")?.classList.toggle("hidden", !state.unlocked);
+        document.getElementById("host-gate")?.classList.toggle("hidden", state.unlocked);
+        document.getElementById("host-workspace")?.classList.toggle("hidden", !state.unlocked);
+        if (state.unlocked) {
+          renderBoard();
+          renderHostWorkspace();
+        }
+      }
+
+      function renderBoard() {
+        if (!state.unlocked) return;
+        const grid = document.getElementById("board-grid");
+        if (!grid) return;
+        const q = (document.getElementById("board-search")?.value || "").trim().toLowerCase();
+        const vibe = document.getElementById("board-vibe-filter")?.value || "All";
+
+        const filtered = state.profiles.filter((p) => {
+          const matchVibe = vibe === "All" || p.vibe === vibe;
+          const hay = `${p.handle} ${p.bio} ${p.location} ${p.hobbies}`.toLowerCase();
+          return matchVibe && (!q || hay.includes(q));
+        });
+
+        if (!filtered.length) {
+          grid.innerHTML = '<p class="text-xs text-[#6c5560] col-span-full">No pool cards match your filter.</p>';
+          return;
+        }
+
+        grid.innerHTML = filtered.map((p) => `
+          <div class="zine-card-soft p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-serif-zine font-bold text-base">${escapeHTML(p.avatar)} ${escapeHTML(p.handle)}</span>
+              <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(p.vibe)}</span>
+            </div>
+            <p class="text-xs text-[#523f49]">${escapeHTML(p.orientation)} • ${escapeHTML(p.ageBracket)} • ${escapeHTML(p.location || "Anywhere")}</p>
+            ${p.bio ? `<p class="text-xs text-[#23171d]">${escapeHTML(p.bio)}</p>` : ""}
+          </div>
+        `).join("");
+      }
+
+      // Designated pointing system against @lsyxdtny reference profile
+      function scoreAgainstReference(profile) {
+        if (!profile) return 0;
+        if (profile.isReference) return 100;
+        let pts = 0;
+        const ori = String(profile.orientation || "").toLowerCase();
+        if (ori.includes("wlw") || ori.includes("open")) pts += 20;
+        if (String(profile.ageBracket || "").includes("24–30") || profile.ageBracket === "Any") pts += 15;
+        if (String(profile.workStatus || "").toLowerCase().includes("work")) pts += 15;
+        const job = `${profile.jobTitle || ""} ${profile.bio || ""}`.toLowerCase();
+        if (job.includes("engineer") || job.includes("nurse")) pts += 15;
+        if (profile.vibe === REFERENCE_PROFILE.vibe) pts += 15;
+        if (String(profile.loveLanguage || "").toLowerCase() === "quality time") pts += 10;
+        if (String(profile.ldr || "").toLowerCase() === "yay") pts += 5;
+        const loc = String(profile.location || "").toLowerCase();
+        if (loc.includes("manila") || loc.includes("bataan")) pts += 5;
+
+        const refTokens = new Set([
+          ...tokens(REFERENCE_PROFILE.hobbies),
+          ...tokens(REFERENCE_PROFILE.stans),
+          ...tokens(REFERENCE_PROFILE.idealDate)
+        ]);
+        const profTokens = new Set([
+          ...tokens(profile.hobbies),
+          ...tokens(profile.stans),
+          ...tokens(profile.idealDate),
+          ...tokens(profile.bio)
+        ]);
+        let overlap = 0;
+        refTokens.forEach((t) => { if (profTokens.has(t)) overlap++; });
+        pts += Math.min(10, overlap * 3);
+        return Math.min(100, pts);
+      }
+
+      function formatPoolEntryCard(p, showActions) {
+        const isRef = Boolean(p.isReference);
+        return `
+          <div class="zine-card-soft p-3.5 text-xs space-y-1.5 bg-white">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-serif-zine font-bold text-sm">
+                ${escapeHTML(p.avatar || "🧸")} ${escapeHTML(p.handle)}
+              </div>
+              ${showActions ? `
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-match-entry="${escapeHTML(p.id)}" class="host-entry-match font-mono-zine text-[10px] font-bold underline text-rose-600">Find Match</button>
+                  <button type="button" data-copy-entry="${escapeHTML(p.id)}" class="host-entry-copy font-mono-zine text-[10px] font-bold underline text-[#23171d]">Copy</button>
+                </div>
+              ` : ""}
+            </div>
+            <div class="font-mono-zine text-[11px] text-rose-600">
+              TWT: ${escapeHTML(p.twt || "—")} • IG: ${escapeHTML(p.insta || "—")} • Age: ${escapeHTML(p.age || "—")}
+            </div>
+            <div class="text-[#523f49]">
+              ${escapeHTML(p.vibe || "—")} • ${escapeHTML(p.location || "Anywhere")} • ${escapeHTML(p.workStatus || "—")} ${p.jobTitle ? `(${escapeHTML(p.jobTitle)})` : ""}
+            </div>
+            <div class="font-bold text-[#23171d]">
+              Pool: ${escapeHTML(p.orientation || "—")} • Bracket: ${escapeHTML(p.ageBracket || "—")}
+            </div>
+            <div class="text-[#523f49]">
+              Type: ${escapeHTML(p.type || "—")} • Love: ${escapeHTML(p.loveLanguage || "—")} • LDR: ${escapeHTML(p.ldr || "—")}
+            </div>
+            ${p.selfDesc ? `<div class="text-[#523f49]"><strong>Self:</strong> ${escapeHTML(p.selfDesc)}</div>` : ""}
+            ${p.typeDesc ? `<div class="text-[#523f49]"><strong>Type Desc:</strong> ${escapeHTML(p.typeDesc)}</div>` : ""}
+            ${p.hobbies ? `<div class="text-[#523f49]"><strong>Hobbies:</strong> ${escapeHTML(p.hobbies)}</div>` : ""}
+            ${p.stans ? `<div class="text-[#523f49]"><strong>Stans:</strong> ${escapeHTML(p.stans)}</div>` : ""}
+            ${p.favMedia ? `<div class="text-[#523f49]"><strong>Media:</strong> ${escapeHTML(p.favMedia)}</div>` : ""}
+            ${p.celebCrushes ? `<div class="text-[#523f49]"><strong>Celeb Crushes:</strong> ${escapeHTML(p.celebCrushes)}</div>` : ""}
+            ${p.resembles ? `<div class="text-[#523f49]"><strong>Resembles:</strong> ${escapeHTML(p.resembles)}</div>` : ""}
+            ${p.redFlags ? `<div class="text-[#523f49]"><strong>Red Flags:</strong> ${escapeHTML(p.redFlags)}</div>` : ""}
+            ${p.avoidRedFlags ? `<div class="text-[#523f49]"><strong>Avoid:</strong> ${escapeHTML(p.avoidRedFlags)}</div>` : ""}
+            ${p.idealDate ? `<div class="text-[#523f49]"><strong>First Date:</strong> ${escapeHTML(p.idealDate)}</div>` : ""}
+            ${p.bio ? `<div class="text-[#523f49]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</div>` : ""}
+            ${p.finalNotes ? `<div class="text-[#523f49]"><strong>Notes:</strong> ${escapeHTML(p.finalNotes)}</div>` : ""}
+            <div class="pt-1.5 border-t border-dashed border-[#23171d]/20 flex items-center justify-between font-mono-zine text-[11px]">
+              <span class="font-bold">${isRef ? "Reference Profile" : "Pool Entry"}</span>
+              <span class="font-bold text-rose-600">${isRef ? "Host Card" : escapeHTML(p.vibe || "")}</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-[#fceef3] border border-[#23171d] overflow-hidden">
+              <div class="h-full bg-rose-500" style="width: ${isRef ? "100" : "65"}%"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderHostWorkspace() {
+        if (!state.unlocked) return;
+        const cardForm = document.getElementById("host-card-form");
+        if (cardForm) {
+          cardForm.handle.value = state.hostCard.handle || "";
+          cardForm.promptBadge.value = state.hostCard.promptBadge || "";
+          cardForm.bio.value = state.hostCard.bio || "";
+          cardForm.dealbreakers.value = state.hostCard.dealbreakers || "";
+        }
+
+        const refHandle = state.hostCard.handle || "@lsyxdtny";
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = String(val);
+        };
+        setText("host-stat-profiles", state.profiles.length);
+        setText("host-stat-pitches", state.pitches.length);
+        setText("host-stat-suggestions", state.suggestions.length);
+        setText("host-pitches-count", state.pitches.length);
+        setText("host-suggestions-count", state.suggestions.length);
+        setText("host-pointing-title", `Find My Match (${refHandle})`);
+
+        const pointingSummary = document.getElementById("host-pointing-summary");
+        const rankedPool = [...state.profiles]
+          .map((p) => ({ profile: p, pts: scoreAgainstReference(p) }))
+          .sort((a, b) => b.pts - a.pts);
+
+        if (pointingSummary) {
+          if (!rankedPool.length) {
+            pointingSummary.textContent = "No public pool entries yet. Once people submit cards, they will be ranked here using your pointing system.";
+          } else {
+            const top = rankedPool[0];
+            pointingSummary.textContent = `Top candidate for ${refHandle}: ${top.profile.handle} (${top.pts} pts) across ${rankedPool.length} pool entry/entries.`;
+          }
+        }
+
+        const candidatesBox = document.getElementById("host-quick-candidates");
+        if (candidatesBox) {
+          const refCard = { ...REFERENCE_PROFILE, handle: refHandle };
+          const items = [
+            { profile: refCard, pts: 100, isRef: true },
+            ...rankedPool.slice(0, 5).map((r) => ({ profile: r.profile, pts: r.pts, isRef: false }))
+          ];
+          candidatesBox.innerHTML = items.map(({ profile: p, pts, isRef }) => `
+            <div class="zine-card-soft p-4 bg-white space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-serif-zine font-bold text-base">
+                    ${escapeHTML(p.avatar || "📚")} ${escapeHTML(p.handle)} (${escapeHTML(p.age || "—")})
+                  </div>
+                  <div class="text-xs text-[#523f49]">
+                    ${escapeHTML(p.vibe || "—")} • ${escapeHTML(p.jobTitle || p.workStatus || "—")}
+                  </div>
+                </div>
+                <button type="button" data-set-match="${escapeHTML(p.id)}" class="host-set-match zine-btn px-3 py-1.5 text-xs font-bold bg-rose-500 text-white shrink-0">
+                  Set Match
+                </button>
+              </div>
+              <div class="flex items-center justify-between font-mono-zine text-xs">
+                <span class="font-bold">${isRef ? "Reference Profile" : `Score: ${pts} pts`}</span>
+                <span class="font-bold text-rose-600">${isRef ? "Host Card" : "Candidate"}</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-[#fceef3] border border-[#23171d] overflow-hidden">
+                <div class="h-full bg-rose-500" style="width: ${pts}%"></div>
+              </div>
+            </div>
+          `).join("");
+
+          candidatesBox.querySelectorAll(".host-set-match").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.dataset.setMatch;
+              const target = id === refCard.id ? refCard : state.profiles.find((p) => p.id === id);
+              if (!target) return;
+              const pair = { a: refCard, b: target, score: 95 };
+              recordMatchIfNew(pair);
+              renderAutoMatchCard(pair, true);
+              renderMatches();
+              renderHostWorkspace();
+              showToast(`Matched ${refHandle} × ${target.handle}`);
+            });
+          });
+        }
+
+        // Pool Entries 3-column list with filter
+        const poolFilter = document.getElementById("host-pool-filter")?.value || "all";
+        const poolEntriesList = document.getElementById("host-pool-entries-list");
+        const refCard = { ...REFERENCE_PROFILE, handle: refHandle };
+        if (poolEntriesList) {
+          let entries = [];
+          if (poolFilter === "reference") entries = [refCard];
+          else if (poolFilter === "pool") entries = [...state.profiles];
+          else entries = [refCard, ...state.profiles];
+
+          poolEntriesList.innerHTML = entries.length
+            ? entries.map((p) => formatPoolEntryCard(p, true)).join("")
+            : '<p class="text-xs text-[#6c5560]">No pool entries yet.</p>';
+
+          const allById = new Map([refCard, ...state.profiles].map((p) => [p.id, p]));
+          poolEntriesList.querySelectorAll(".host-entry-copy").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const p = allById.get(btn.dataset.copyEntry);
+              if (!p) return;
+              copyWithFallback(`${p.handle} (${p.vibe}, ${p.location}) — ${p.bio || p.idealDate || ""}`, `Copied ${p.handle}`);
+            });
+          });
+          poolEntriesList.querySelectorAll(".host-entry-match").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const p = allById.get(btn.dataset.matchEntry);
+              if (!p) return;
+              const pair = { a: refCard, b: p, score: 92 };
+              recordMatchIfNew(pair);
+              renderAutoMatchCard(pair, true);
+              renderMatches();
+              showToast(`Match set with ${p.handle}`);
+            });
+          });
+        }
+
+        // Stamped Pitches column
+        const pitchesList = document.getElementById("host-stamped-pitches-list");
+        if (pitchesList) {
+          pitchesList.innerHTML = state.pitches.length
+            ? state.pitches.map((pt) => `
+                <div class="zine-card-soft p-3 text-xs space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-[#23171d]">${escapeHTML(pt.applicant)}</span>
+                    <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(pt.verdict)}</span>
+                  </div>
+                  <p class="text-[#523f49]">"${escapeHTML(pt.pitch)}"</p>
+                </div>
+              `).join("")
+            : '<p class="text-xs text-[#6c5560]">No pitches stamped yet.</p>';
+        }
+
+        // 3rd column Suggestions desk summary
+        const deskSugList = document.getElementById("host-suggestions-desk-list");
+        if (deskSugList) {
+          deskSugList.innerHTML = state.suggestions.length
+            ? state.suggestions.slice(0, 6).map((s) => `
+                <div class="zine-card-soft p-3 text-xs space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-[#23171d]">${escapeHTML(s.title)}</span>
+                    <span class="font-mono-zine text-[10px] text-rose-600">▲ ${s.votes || 0}</span>
+                  </div>
+                  <p class="text-[#523f49]">${escapeHTML(s.details)}</p>
+                </div>
+              `).join("")
+            : '<p class="text-xs text-[#6c5560]">No community suggestions yet.</p>';
+        }
+
+        // Sync Host KPI strip
+        const setKpi = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = String(val);
+        };
+        setKpi("host-kpi-profiles", state.profiles.length);
+        setKpi("host-kpi-matches", state.matches.length);
+        setKpi("host-kpi-suggestions", state.suggestions.length);
+        setKpi("host-kpi-pending-tips", state.shoutouts.filter((s) => s.status !== "approved").length);
+        setKpi("host-kpi-codes", state.supporterCodes.filter((c) => !c.usedAt).length);
+
+        // Render Pool Profiles Directory with expandable details & delete
+        const profilesList = document.getElementById("host-profiles-list");
+        if (profilesList) {
+          const q = (document.getElementById("host-pool-search")?.value || "").trim().toLowerCase();
+          const filtered = state.profiles.filter((p) => {
+            if (!q) return true;
+            const hay = `${p.handle} ${p.twt} ${p.insta} ${p.vibe} ${p.location} ${p.orientation} ${p.hobbies}`.toLowerCase();
+            return hay.includes(q);
+          });
+
+          if (!filtered.length) {
+            profilesList.innerHTML = '<p class="text-xs text-[#6c5560]">No pool entries match this filter.</p>';
+          } else {
+            profilesList.innerHTML = filtered.map((p) => `
+              <details class="zine-card-soft p-3.5 text-xs">
+                <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
+                  <div class="font-serif-zine font-bold text-sm">
+                    ${escapeHTML(p.avatar)} ${escapeHTML(p.handle)}
+                    <span class="font-mono-zine font-normal text-[11px] text-[#523f49] ml-1.5">(${escapeHTML(p.age || "?")} • ${escapeHTML(p.orientation)} • ${escapeHTML(p.location || "Anywhere")})</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(p.vibe)}</span>
+                    <button type="button" data-del-profile="${escapeHTML(p.id)}" class="host-del-profile zine-btn px-2 py-0.5 text-[10px] font-bold bg-rose-100">Delete</button>
+                  </div>
+                </summary>
+                <div class="mt-3 pt-2.5 border-t border-dashed border-[#23171d]/20 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#523f49]">
+                  <div><strong class="text-[#23171d]">Twt:</strong> ${escapeHTML(p.twt || "—")}</div>
+                  <div><strong class="text-[#23171d]">Insta:</strong> ${escapeHTML(p.insta || "—")}</div>
+                  <div><strong class="text-[#23171d]">Bracket:</strong> ${escapeHTML(p.ageBracket || "—")}</div>
+                  <div><strong class="text-[#23171d]">Work:</strong> ${escapeHTML(p.workStatus || "—")} ${p.jobTitle ? `(${escapeHTML(p.jobTitle)})` : ""}</div>
+                  <div><strong class="text-[#23171d]">Type / Love / LDR:</strong> ${escapeHTML(p.type || "—")} / ${escapeHTML(p.loveLanguage || "—")} / ${escapeHTML(p.ldr || "—")}</div>
+                  <div><strong class="text-[#23171d]">Ideal Date:</strong> ${escapeHTML(p.idealDate || "—")}</div>
+                  <div class="sm:col-span-2"><strong class="text-[#23171d]">Hobbies / Stans / Media:</strong> ${escapeHTML([p.hobbies, p.stans, p.favMedia].filter(Boolean).join(" • ") || "—")}</div>
+                  <div class="sm:col-span-2"><strong class="text-[#23171d]">Red Flags / Avoid:</strong> ${escapeHTML(p.redFlags || "—")} / ${escapeHTML(p.avoidRedFlags || "—")}</div>
+                  ${p.bio ? `<div class="sm:col-span-2 text-[#23171d]"><strong>Bio:</strong> ${escapeHTML(p.bio)}</div>` : ""}
+                  ${p.finalNotes ? `<div class="sm:col-span-2 text-[#23171d]"><strong>Final Notes:</strong> ${escapeHTML(p.finalNotes)}</div>` : ""}
+                </div>
+              </details>
+            `).join("");
+
+            profilesList.querySelectorAll(".host-del-profile").forEach((btn) => {
+              btn.addEventListener("click", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                state.profiles = state.profiles.filter((x) => x.id !== btn.dataset.delProfile);
+                safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+                const best = findBestPair(state.profiles);
+                renderAutoMatchCard(best, false);
+                renderBoard();
+                renderHostWorkspace();
+                showToast("Profile removed");
+              });
+            });
+          }
+        }
+
+        const list = document.getElementById("host-suggestions-list");
+        if (list) {
+          if (!state.suggestions.length) {
+            list.innerHTML = '<p class="text-xs text-[#6c5560]">No suggestions to moderate.</p>';
+          } else {
+            list.innerHTML = state.suggestions.map((s) => `
+              <div class="zine-card-soft p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span class="font-bold">${escapeHTML(s.title)}</span>
+                  <span class="font-mono-zine text-[10px] text-[#6c5560]">(${escapeHTML(s.status || "Open")})</span>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" data-status-id="${escapeHTML(s.id)}" class="host-approve-btn zine-btn px-2 py-1 text-[10px] font-bold bg-emerald-100">Reviewed</button>
+                  <button type="button" data-del-id="${escapeHTML(s.id)}" class="host-del-btn zine-btn px-2 py-1 text-[10px] font-bold bg-rose-100">Delete</button>
+                </div>
+              </div>
+            `).join("");
+
+            list.querySelectorAll(".host-approve-btn").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const item = state.suggestions.find((x) => x.id === btn.dataset.statusId);
+                if (item) {
+                  item.status = "Reviewed";
+                  safeWriteJSON(STORAGE_KEYS.suggestions, state.suggestions);
+                  renderSuggestions();
+                  renderHostWorkspace();
+                }
+              });
+            });
+            list.querySelectorAll(".host-del-btn").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                state.suggestions = state.suggestions.filter((x) => x.id !== btn.dataset.delId);
+                safeWriteJSON(STORAGE_KEYS.suggestions, state.suggestions);
+                renderSuggestions();
+                renderHostWorkspace();
+              });
+            });
+          }
+        }
+
+        // Moderate Supporter Shoutouts (pending & approved)
+        const shoutList = document.getElementById("host-shoutouts-list");
+        const shoutBadge = document.getElementById("host-shoutouts-badge");
+        if (shoutBadge) {
+          const pendingCount = state.shoutouts.filter((s) => s.status !== "approved").length;
+          shoutBadge.textContent = `${state.shoutouts.length} total • ${pendingCount} pending`;
+        }
+        if (shoutList) {
+          if (!state.shoutouts.length) {
+            shoutList.innerHTML = '<p class="text-xs text-[#6c5560]">No supporter shoutouts submitted yet.</p>';
+          } else {
+            shoutList.innerHTML = state.shoutouts.map((s) => {
+              const isApproved = s.status === "approved";
+              return `
+                <div class="zine-card-soft p-3 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-bold text-[#23171d]">
+                      ${escapeHTML(s.name)} <span class="font-mono-zine font-normal text-[10px]">• ${escapeHTML(s.tierLabel)}</span>
+                    </div>
+                    <span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full border border-[#23171d] ${isApproved ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}">
+                      ${isApproved ? "APPROVED" : "PENDING"}
+                    </span>
+                  </div>
+                  <div class="font-mono-zine text-[11px] text-[#523f49]">
+                    Ref: <span class="font-bold text-[#23171d]">${escapeHTML(s.refCode || "—")}</span>
+                    ${s.redeemedCode ? ` • Code: <span class="font-bold">${escapeHTML(s.redeemedCode)}</span>` : ""}
+                  </div>
+                  ${s.message ? `<p class="text-[#23171d]">"${escapeHTML(s.message)}"</p>` : ""}
+                  ${s.receiptDataUrl ? `<img src="${escapeHTML(s.receiptDataUrl)}" alt="Receipt" class="w-24 h-24 object-cover rounded-lg border border-[#23171d]" />` : ""}
+                  <div class="flex flex-wrap gap-1.5 pt-1">
+                    ${!isApproved ? `<button type="button" data-approve-so="${escapeHTML(s.id)}" class="host-approve-so zine-btn px-2.5 py-1 text-[10px] font-bold bg-emerald-200">✓ Approve</button>` : ""}
+                    <button type="button" data-del-so="${escapeHTML(s.id)}" class="host-del-so zine-btn px-2.5 py-1 text-[10px] font-bold bg-rose-100">Delete</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+            shoutList.querySelectorAll(".host-approve-so").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const item = state.shoutouts.find((x) => x.id === btn.dataset.approveSo);
+                if (item) {
+                  item.status = "approved";
+                  safeWriteJSON(STORAGE_KEYS.shoutouts, state.shoutouts);
+                  renderShoutouts();
+                  renderHostWorkspace();
+                  showToast("Shoutout approved!");
+                }
+              });
+            });
+            shoutList.querySelectorAll(".host-del-so").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                state.shoutouts = state.shoutouts.filter((x) => x.id !== btn.dataset.delSo);
+                safeWriteJSON(STORAGE_KEYS.shoutouts, state.shoutouts);
+                renderShoutouts();
+                renderHostWorkspace();
+                showToast("Shoutout deleted");
+              });
+            });
+          }
+        }
+
+        // One-Time Supporter Codes list
+        const codesList = document.getElementById("host-supporter-codes-list");
+        if (codesList) {
+          if (!state.supporterCodes.length) {
+            codesList.innerHTML = '<p class="text-xs text-[#6c5560]">No supporter codes generated yet.</p>';
+          } else {
+            codesList.innerHTML = state.supporterCodes.map((c) => `
+              <div class="zine-card-soft p-2.5 flex items-center justify-between gap-2 text-xs font-mono-zine">
+                <div>
+                  <span class="font-bold text-[#23171d]">${escapeHTML(c.code)}</span>
+                  <span class="text-[10px] ml-1.5 ${c.usedAt ? "text-rose-600" : "text-emerald-700"}">${c.usedAt ? "USED" : "AVAILABLE"}</span>
+                </div>
+                <button type="button" data-copy-code="${escapeHTML(c.code)}" class="copy-code-btn zine-btn px-2 py-0.5 text-[10px] font-bold bg-white">Copy</button>
+              </div>
+            `).join("");
+
+            codesList.querySelectorAll(".copy-code-btn").forEach((btn) => {
+              btn.addEventListener("click", () => copyWithFallback(btn.dataset.copyCode, "Code copied!"));
+            });
+          }
+        }
+      }
+
+      function initHostAndBoard() {
+        document.getElementById("board-tab-unlock-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("board-tab-pass-input");
+          const status = document.getElementById("board-lockout-status");
+          if (checkPasscode(inp?.value || "", status) && inp) inp.value = "";
+        });
+
+        document.getElementById("host-unlock-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("host-pass-input");
+          const status = document.getElementById("host-lockout-status");
+          if (checkPasscode(inp?.value || "", status) && inp) inp.value = "";
+        });
+
+        const lockAll = () => {
+          state.unlocked = false;
+          syncGates();
+          showToast("Locked");
+        };
+        document.getElementById("btn-board-lock-tab")?.addEventListener("click", lockAll);
+        document.getElementById("btn-host-lock")?.addEventListener("click", lockAll);
+
+        document.getElementById("board-search")?.addEventListener("input", renderBoard);
+        document.getElementById("board-vibe-filter")?.addEventListener("change", renderBoard);
+        document.getElementById("host-pool-search")?.addEventListener("input", renderHostWorkspace);
+        document.getElementById("host-pool-filter")?.addEventListener("change", renderHostWorkspace);
+
+        document.getElementById("btn-host-show-all-entries")?.addEventListener("click", () => {
+          const sel = document.getElementById("host-pool-filter");
+          if (sel) sel.value = "all";
+          renderHostWorkspace();
+          document.getElementById("host-pool-entries-list")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+
+        document.getElementById("btn-host-restore-reference")?.addEventListener("click", () => {
+          state.hostCard = {
+            handle: "Lowkey Host",
+            promptBadge: "What's your pitch?",
+            bio: "Anonymous pitch desk — drop your best 2-sentence pitch for the host.",
+            dealbreakers: "Private"
+          };
+          safeWriteJSON(STORAGE_KEYS.hostCard, state.hostCard);
+          syncHostPreview();
+          syncSupportNote();
+          renderHostWorkspace();
+          showToast("Restored @lsyxdtny reference card");
+        });
+
+        document.getElementById("btn-host-match-reference")?.addEventListener("click", () => {
+          const refCard = { ...REFERENCE_PROFILE, handle: state.hostCard.handle || "@lsyxdtny" };
+          const ranked = [...state.profiles].sort((a, b) => scoreAgainstReference(b) - scoreAgainstReference(a));
+          const partner = ranked[0] || refCard;
+          const pair = { a: refCard, b: partner, score: 90 };
+          recordMatchIfNew(pair);
+          renderAutoMatchCard(pair, true);
+          renderMatches();
+          showToast(`Matched ${refCard.handle} × ${partner.handle}`);
+        });
+
+        document.getElementById("btn-host-find-best-match")?.addEventListener("click", () => {
+          const refCard = { ...REFERENCE_PROFILE, handle: state.hostCard.handle || "@lsyxdtny" };
+          if (!state.profiles.length) {
+            showToast("Submit pool cards first to rank against @lsyxdtny.");
+            return;
+          }
+          const ranked = [...state.profiles].sort((a, b) => scoreAgainstReference(b) - scoreAgainstReference(a));
+          const top = ranked[0];
+          const pair = { a: refCard, b: top, score: scoreAgainstReference(top) };
+          recordMatchIfNew(pair);
+          renderAutoMatchCard(pair, true);
+          renderMatches();
+          renderHostWorkspace();
+          showToast(`Best match: ${top.handle}`);
+        });
+
+        document.getElementById("btn-host-clear-pitches")?.addEventListener("click", () => {
+          state.pitches = [];
+          safeWriteJSON(STORAGE_KEYS.pitches, []);
+          renderHostWorkspace();
+          showToast("Stamped pitches cleared");
+        });
+
+        document.getElementById("btn-host-export-all")?.addEventListener("click", () => {
+          const backup = {
+            exportedAt: new Date().toISOString(),
+            hostCard: state.hostCard,
+            profiles: state.profiles,
+            matches: state.matches,
+            suggestions: state.suggestions,
+            shoutouts: state.shoutouts,
+            supporterCodes: state.supporterCodes
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "cupidboard-host-backup.json";
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast("Backup JSON downloaded");
+        });
+
+        document.getElementById("btn-host-clear-matches")?.addEventListener("click", () => {
+          state.matches = [];
+          state.latestMatchId = "";
+          safeWriteJSON(STORAGE_KEYS.matches, []);
+          try { localStorage.removeItem(STORAGE_KEYS.latestMatchId); } catch (_) {}
+          renderMatches();
+          renderHostWorkspace();
+          showToast("Match history cleared");
+        });
+
+        document.getElementById("btn-board-export-json")?.addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(state.profiles, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "cupidboard-pool.json";
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast("Exported JSON");
+        });
+
+        document.getElementById("btn-board-export-csv")?.addEventListener("click", () => {
+          const headers = ["handle", "avatar", "vibe", "orientation", "ageBracket", "age", "location", "idealDate"];
+          const rows = state.profiles.map((p) =>
+            headers.map((h) => `"${String(p[h] ?? "").replace(/"/g, '""')}"`).join(",")
+          );
+          const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "cupidboard-pool.csv";
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast("Exported CSV");
+        });
+
+        document.getElementById("host-card-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.hostCard = {
+            handle: String(fd.get("handle") || "@lsyxdtny").trim() || "@lsyxdtny",
+            promptBadge: String(fd.get("promptBadge") || "What's your pitch?").trim() || "What's your pitch?",
+            bio: String(fd.get("bio") || "").trim(),
+            dealbreakers: String(fd.get("dealbreakers") || "None set").trim() || "None set"
+          };
+          safeWriteJSON(STORAGE_KEYS.hostCard, state.hostCard);
+          syncHostPreview();
+          syncSupportNote();
+          showToast("Host card saved!");
+        });
+
+        document.getElementById("host-passcode-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const cur = String(fd.get("currentPass") || "");
+          const next = String(fd.get("newPass") || "");
+          if (cur !== state.passcode) {
+            showToast("Current passcode is incorrect");
+            return;
+          }
+          state.passcode = next;
+          try { localStorage.setItem(STORAGE_KEYS.passcode, next); } catch (_) {}
+          e.target.reset();
+          showToast("Passcode updated!");
+        });
+
+        document.getElementById("btn-host-seed-demo")?.addEventListener("click", () => {
+          const demo = [
+            { id: "demo1", avatar: "📚", handle: "@bookworm", vibe: "Indie Bookworm", orientation: "WLW", ageBracket: "24–30", twt: "@bookworm", age: 25, location: "Manila", loveLanguage: "quality time", ldr: "yay", hobbies: "reading, matcha", idealDate: "Matcha & bookstore", bio: "Looking for slow mornings." },
+            { id: "demo2", avatar: "🍓", handle: "@berrycafe", vibe: "Indie Bookworm", orientation: "WLW", ageBracket: "24–30", twt: "@berrycafe", age: 26, location: "Manila", loveLanguage: "quality time", ldr: "yay", hobbies: "matcha, thrifting", idealDate: "Matcha date", bio: "Quiet dates and playlists." }
+          ];
+          state.profiles = [...demo, ...state.profiles];
+          safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+          const best = findBestPair(state.profiles);
+          if (best) {
+            recordMatchIfNew(best);
+            renderAutoMatchCard(best, true);
+          }
+          renderBoard();
+          renderMatches();
+          showToast("Seeded demo profiles!");
+        });
+
+        document.getElementById("btn-generate-supporter-code")?.addEventListener("click", () => {
+          const rand = Math.floor(1000 + Math.random() * 9000);
+          const code = `CUPID-${rand}`;
+          state.supporterCodes.unshift({ code, createdAt: new Date().toISOString(), usedAt: "" });
+          safeWriteJSON(STORAGE_KEYS.supporterCodes, state.supporterCodes);
+          renderHostWorkspace();
+          playChime("click");
+          showToast(`Generated ${code}`);
+        });
+
+        document.getElementById("btn-host-clear-all")?.addEventListener("click", () => {
+          state.profiles = [];
+          state.matches = [];
+          state.pitches = [];
+          state.suggestions = [];
+          state.shoutouts = [];
+          state.supporterCodes = [];
+          Object.values(STORAGE_KEYS).forEach((k) => {
+            if (k !== STORAGE_KEYS.passcode) {
+              try { localStorage.removeItem(k); } catch (_) {}
+            }
+          });
+          renderAutoMatchCard(null, false);
+          renderBoard();
+          renderMatches();
+          renderSuggestions();
+          renderShoutouts();
+          renderHostWorkspace();
+          showToast("Cleared local data");
+        });
+      }
+
+      // Optional cloud sync hook
+      let unsubscribeCloud = null;
+      async function syncFromCloud() {
+        const cloud = window.__CUPID_CLOUD__;
+        if (!cloud?.loadPool || !cloud?.loadMatchHistory) return;
+        try {
+          const [poolRows, matchRows] = await Promise.all([
+            cloud.loadPool(),
+            cloud.loadMatchHistory()
+          ]);
+
+          if (Array.isArray(poolRows) && poolRows.length) {
+            const localById = new Map(state.profiles.map((p) => [p.id, p]));
+            state.profiles = poolRows.map((r) => ({
+              ...(localById.get(r.id) || {}),
+              id: r.id,
+              handle: r.handle,
+              avatar: r.avatar || "💘",
+              vibe: r.vibe || "",
+              bio: r.bio || "",
+              idealDate: r.ideal_date || "",
+              createdAt: r.created_at || new Date().toISOString()
+            }));
+            safeWriteJSON(STORAGE_KEYS.profiles, state.profiles);
+          }
+
+          if (Array.isArray(matchRows) && matchRows.length) {
+            state.matches = matchRows.map((m) => ({
+              id: m.id,
+              pairKey: [m.user_profile_id || m.user_handle, m.partner_profile_id || m.partner_handle].sort().join("::"),
+              aHandle: m.user_handle,
+              aAvatar: m.user_avatar || "💘",
+              bHandle: m.partner_handle,
+              bAvatar: m.partner_avatar || "💘",
+              reason: m.reason || "",
+              idealDate: m.partner_date || "",
+              createdAt: m.matched_at || new Date().toISOString()
+            }));
+            safeWriteJSON(STORAGE_KEYS.matches, state.matches);
+          }
+
+          renderAutoMatchCard(findBestPair(state.profiles), false);
+          renderMatches();
+          renderSuggestions();
+          renderBoard();
+          renderHostWorkspace();
+
+          if (!unsubscribeCloud && cloud.subscribeToCommunity) {
+            unsubscribeCloud = cloud.subscribeToCommunity(() => {
+              syncFromCloud().catch(() => {});
+            });
+          }
+        } catch (err) {
+          console.warn("Cloud sync fallback to local cache:", err?.message || err);
+        }
+      }
+
+      window.addEventListener("cupidboard:cloud-ready", () => {
+        syncFromCloud();
+      });
+
+      // Boot application
+      initAudioUnlock();
+      initGreeting();
+      initAvatarPicker();
+      wireOtherToggle("orientation-select", "orientation-other");
+      wireOtherToggle("bracket-select", "bracket-other");
+      wireOtherToggle("type-select", "type-other");
+      wireOtherToggle("love-select", "love-other");
+      wireOtherToggle("ldr-select", "ldr-other");
+      initProfileForm();
+      initPitchForm();
+      initSuggestions();
+      initSupport();
+      initHostAndBoard();
+      syncHostPreview();
+      syncSupportNote();
+      renderAutoMatchCard(findBestPair(state.profiles), false);
+      renderMatches();
+      renderSuggestions();
+      renderShoutouts();
+      setMode("pool");
+      if (window.__CUPID_CLOUD__) {
+        syncFromCloud();
+      }
+    })();
+  </script>
+</body>
+</html>
