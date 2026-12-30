@@ -704,7 +704,6 @@
             <h1 class="font-serif-zine text-xl sm:text-2xl font-bold leading-none">CupidBoard</h1>
             <button id="btn-header-logout" type="button" class="hidden zine-btn px-2.5 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap">Log Out</button>
             <span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-[#23171d]">Auto-Match</span>
-            <span id="header-sync-badge" class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-[#23171d]">● Live Online</span>
             <span id="header-active-rooms-badge" title="Unlocked/active chat rooms in this live session" class="inline-flex items-center gap-1 font-mono-zine text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-900 border border-[#23171d]">
               <span>💬</span>
               <span id="header-active-rooms-count">0</span>
@@ -2617,13 +2616,71 @@
         return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || ""));
       }
 
+      async function ensureRemoteMatchId(match) {
+        if (!match) return "";
+        if (isUuid(match.id)) return match.id;
+        const code = normalizeMatchCode(match.matchCode);
+        if (!code) return "";
+        try {
+          const cloud = await import("./cupidboard-cloud.js");
+          if (typeof cloud?.upsertMatchSupabase !== "function") return "";
+          const rows = await cloud.upsertMatchSupabase({
+            a_handle: match.aHandle,
+            b_handle: match.bHandle,
+            match_code: code,
+            score: Number(match.score) || MATCH_THRESHOLD,
+            payload: {
+              aAvatar: match.aAvatar || "🧸",
+              bAvatar: match.bAvatar || "🍓",
+              aProfile: match.aProfile || null,
+              bProfile: match.bProfile || null,
+              reason: match.reason || `${match.score || MATCH_THRESHOLD}% compatibility`,
+              idealDate: match.idealDate || "Coffee & a walk"
+            }
+          });
+          const remoteId = Array.isArray(rows) && rows[0]?.id ? String(rows[0].id) : "";
+          if (remoteId && isUuid(remoteId) && remoteId !== match.id) {
+            const oldId = match.id;
+            match.id = remoteId;
+            if (activeChatMatchId === oldId) activeChatMatchId = remoteId;
+            if (chatTabMatchId === oldId) chatTabMatchId = remoteId;
+            if (latestPopupMatchId === oldId) latestPopupMatchId = remoteId;
+            if (unlockedChatMatchIds.has(oldId)) {
+              unlockedChatMatchIds.delete(oldId);
+              unlockedChatMatchIds.add(remoteId);
+            }
+            const map = { ...readLive(KEYS.matchChats, {}) };
+            if (Array.isArray(map[oldId]) && map[oldId].length) {
+              const existing = Array.isArray(map[remoteId]) ? map[remoteId] : [];
+              const seen = new Set(existing.map((m) => String(m.id)));
+              map[remoteId] = [...existing, ...map[oldId].filter((m) => m && !seen.has(String(m.id)))].slice(-200);
+              delete map[oldId];
+              writeLive(KEYS.matchChats, map);
+            }
+            writeLive(KEYS.matches, state.matches);
+          }
+          return isUuid(match.id) ? match.id : "";
+        } catch (_) {
+          return "";
+        }
+      }
+
       function syncRemoteMatchMessages(match) {
-        if (!match || !isUuid(match.id)) return;
-        import("./cupidboard-cloud.js")
-          .then((cloud) => cloud?.listMatchMessagesSupabase?.(match.id, 100))
-          .then((rows) => {
+        if (!match) return;
+        ensureRemoteMatchId(match)
+          .then((roomId) => {
+            if (!roomId) return null;
+            return import("./cupidboard-cloud.js").then((cloud) => ({ cloud, roomId }));
+          })
+          .then((ctx) => {
+            if (!ctx?.cloud?.listMatchMessagesSupabase) return null;
+            return ctx.cloud.listMatchMessagesSupabase(ctx.roomId, 100).then((rows) => ({ rows, roomId: ctx.roomId }));
+          })
+          .then((res) => {
+            const rows = res?.rows;
+            const roomId = res?.roomId || match.id;
             if (!Array.isArray(rows) || !rows.length) return;
-            const local = getChatThread(match.id);
+            const local = getChatThread(roomId);
             const seen = new Set(local.map((m) => String(m.id)));
             const me = getLockedSenderHandle();
             const merged = [...local];
@@ -2641,11 +2698,11 @@
               });
             }
             const map = { ...readLive(KEYS.matchChats, {}) };
-            map[match.id] = merged.slice(-200);
+            map[roomId] = merged.slice(-200);
             LIVE_STORE[KEYS.matchChats] = map;
             try { localStorage.setItem(KEYS.matchChats, JSON.stringify(map)); } catch (_) {}
-            if (activeChatMatchId === match.id) renderChatMessages(match);
-            if (chatTabMatchId === match.id) renderChatTabMessages(match);
+            if (activeChatMatchId === roomId) renderChatMessages(match);
+            if (chatTabMatchId === roomId) renderChatTabMessages(match);
           })
           .catch(() => {});
       }
@@ -3476,12 +3533,17 @@
           if (!match) return;
           const lockedHandle = getLockedSenderHandle();
           if (!lockedHandle) { openAuthGate("login"); return showToast("Sign in with your @handle to send messages."); }
-          saveChatMessage(match.id, { id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), sender: lockedHandle, senderHandle: lockedHandle, senderSide: "user", text, createdAt: new Date().toISOString() });
-          if (isUuid(match.id)) {
-            import("./cupidboard-cloud.js")
-              .then((cloud) => cloud?.sendMatchMessageSupabase?.({ matchId: match.id, senderHandle: lockedHandle, body: text }))
-              .catch(() => {});
-          }
+          const localMsgId = "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+          const msgObj = { id: localMsgId, sender: lockedHandle, senderHandle: lockedHandle, senderSide: "user", text, createdAt: new Date().toISOString() };
+          saveChatMessage(match.id, msgObj);
+          ensureRemoteMatchId(match)
+            .then((roomId) => {
+              if (!roomId) return;
+              return import("./cupidboard-cloud.js")
+                .then((cloud) => cloud?.sendMatchMessageSupabase?.({ matchId: roomId, senderHandle: lockedHandle, body: text }))
+                .then(() => syncRemoteMatchMessages(match));
+            })
+            .catch(() => {});
           pendingSafetyMessage = null;
           document.getElementById(`${target}-safety-warning`)?.classList.add("hidden");
           if (target === "match-chat") renderChatMessages(match);
@@ -4088,27 +4150,78 @@
       }
 
       function initTutorialTab() {
-        const toggleBtn = document.getElementById("btn-tutorial-anim-toggle"), restartBtn = document.getElementById("btn-tutorial-anim-restart"), scrubber = document.getElementById("tutorial-anim-scrubber");
-        const stopAnim = () => { tutorialAnimPlaying = false; if (tutorialAnimTimer) { clearInterval(tutorialAnimTimer); tutorialAnimTimer = null; } if (toggleBtn) toggleBtn.textContent = "▶ Play Walkthrough"; };
-        const startAnim = () => { stopAnim(); tutorialAnimPlaying = true; if (toggleBtn) toggleBtn.textContent = "❚❚ Pause"; tutorialAnimTimer = setInterval(() => { tutorialAnimProgress += 1.2; if (tutorialAnimProgress >= 100) { tutorialAnimProgress = 100; drawTutorialCanvas(tutorialAnimProgress); stopAnim(); return; } drawTutorialCanvas(tutorialAnimProgress); }, 120); };
-        toggleBtn?.addEventListener("click", () => (tutorialAnimPlaying ? stopAnim() : startAnim()));
-        restartBtn?.addEventListener("click", () => { tutorialAnimProgress = 0; drawTutorialCanvas(tutorialAnimProgress); startAnim(); });
-        scrubber?.addEventListener("input", (e) => { stopAnim(); tutorialAnimProgress = Number(e.target.value) || 0; drawTutorialCanvas(tutorialAnimProgress); });
-        document.querySelectorAll(".tut-chapter-btn").forEach((btn) => btn.addEventListener("click", () => { stopAnim(); const idx = Math.max(0, Math.min(TUTORIAL_CHAPTERS.length - 1, Number(btn.dataset.tutChapter) || 0)); tutorialAnimProgress = (idx / TUTORIAL_CHAPTERS.length) * 100 + 1; drawTutorialCanvas(tutorialAnimProgress); }));
+        const toggleBtn = document.getElementById("btn-tutorial-anim-toggle");
+        const restartBtn = document.getElementById("btn-tutorial-anim-restart");
+        const scrubber = document.getElementById("tutorial-anim-scrubber");
+        const stopAnim = () => {
+          tutorialAnimPlaying = false;
+          if (tutorialAnimTimer) {
+            clearInterval(tutorialAnimTimer);
+            tutorialAnimTimer = null;
+          }
+          if (toggleBtn) toggleBtn.textContent = "▶ Play Walkthrough";
+        };
+        const startAnim = () => {
+          stopAnim();
+          tutorialAnimPlaying = true;
+          if (toggleBtn) toggleBtn.textContent = "⏸ Pause Walkthrough";
+          tutorialAnimTimer = setInterval(() => {
+            tutorialAnimProgress += 1.25;
+            if (tutorialAnimProgress > 100) tutorialAnimProgress = 0;
+            drawTutorialCanvas(tutorialAnimProgress);
+          }, 120);
+        };
+        toggleBtn?.addEventListener("click", () => {
+          if (tutorialAnimPlaying) stopAnim();
+          else startAnim();
+          playChime("click");
+        });
+        restartBtn?.addEventListener("click", () => {
+          tutorialAnimProgress = 0;
+          drawTutorialCanvas(0);
+          startAnim();
+          playChime("click");
+        });
+        scrubber?.addEventListener("input", (e) => {
+          stopAnim();
+          tutorialAnimProgress = Number(e.target.value) || 0;
+          drawTutorialCanvas(tutorialAnimProgress);
+        });
+        document.querySelectorAll(".tut-chapter-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            stopAnim();
+            const idx = Math.max(0, Math.min(TUTORIAL_CHAPTERS.length - 1, Number(btn.dataset.tutChapter) || 0));
+            tutorialAnimProgress = (idx / TUTORIAL_CHAPTERS.length) * 100 + 1;
+            drawTutorialCanvas(tutorialAnimProgress);
+            playChime("click");
+          });
+        });
         window.addEventListener("resize", () => drawTutorialCanvas(tutorialAnimProgress));
         drawTutorialCanvas(0);
       }
 
+      function getPresenceKey() {
+        const signedIn = normalizeUsername(readLive(KEYS.currentUser, ""));
+        return signedIn ? `acct:${signedIn}` : SESSION_ID;
+      }
+
       function initPresence() {
-        const badge = document.getElementById("header-online-count"), syncBadge = document.getElementById("header-sync-badge");
+        const badge = document.getElementById("header-online-count");
         const updateCount = () => {
           const now = Date.now(), map = { ...readLive(KEYS.presenceMap, {}) };
-          map[SESSION_ID] = now;
+          const activeKey = getPresenceKey();
+          const signedIn = normalizeUsername(readLive(KEYS.currentUser, ""));
+          if (signedIn) {
+            delete map[SESSION_ID];
+            Object.keys(map).forEach((k) => {
+              if (k === `guest:${signedIn}` || k.endsWith(`::${signedIn}`)) delete map[k];
+            });
+          }
+          map[activeKey] = now;
           Object.keys(map).forEach((id) => { if (now - Number(map[id] || 0) > 15000) delete map[id]; });
           writeLive(KEYS.presenceMap, map);
           const count = Math.max(1, Object.keys(map).length, lastCloudOnlineCount);
           if (badge) badge.textContent = String(count);
-          if (syncBadge) syncBadge.textContent = count > 1 ? `● ${count} Live` : "● Live Online";
         };
         try {
           if ("BroadcastChannel" in window) {
@@ -4200,44 +4313,72 @@
             }
 
             if (typeof cloud.heartbeatPresence === "function") {
-              cloud.heartbeatPresence(SESSION_ID).then((c) => { if (typeof c === "number" && c > 0) lastCloudOnlineCount = Math.max(lastCloudOnlineCount, c); }).catch(() => {});
-              setInterval(() => cloud.heartbeatPresence(SESSION_ID).then((c) => { if (typeof c === "number" && c > 0) lastCloudOnlineCount = Math.max(lastCloudOnlineCount, c); }).catch(() => {}), 8000);
+              const sendCloudHeartbeat = () => {
+                const key = getPresenceKey();
+                return cloud.heartbeatPresence(key).then((c) => {
+                  if (typeof c === "number" && c > 0) {
+                    lastCloudOnlineCount = c;
+                    const el = document.getElementById("header-online-count");
+                    if (el) el.textContent = String(Math.max(1, lastCloudOnlineCount));
+                  }
+                });
+              };
+              sendCloudHeartbeat().catch(() => {});
+              setInterval(() => sendCloudHeartbeat().catch(() => {}), 8000);
             }
 
             if (typeof cloud.subscribeOnlineCount === "function") {
               cloud.subscribeOnlineCount((c) => {
                 if (typeof c === "number" && c > 0) {
-                  lastCloudOnlineCount = Math.max(lastCloudOnlineCount, c);
+                  lastCloudOnlineCount = c;
                   const el = document.getElementById("header-online-count");
-                  if (el) el.textContent = String(Math.max(Number(el.textContent) || 1, lastCloudOnlineCount));
+                  if (el) el.textContent = String(Math.max(1, lastCloudOnlineCount));
                 }
               });
             }
 
             if (typeof cloud.startOnlineSync === "function") {
               cloud.startOnlineSync({
-                sessionId: SESSION_ID,
+                sessionId: getPresenceKey(),
                 intervalMs: 8000,
                 onSnapshot: (snap) => {
                   if (Array.isArray(snap?.matches)) {
                     const byCode = new Map(state.matches.map((m) => [normalizeMatchCode(m.matchCode), m]));
                     snap.matches.forEach((row) => {
                       const code = normalizeMatchCode(row.match_code);
-                      if (!code || byCode.has(code)) return;
+                      if (!code) return;
                       const p = row.payload || {};
+                      const existing = byCode.get(code);
+                      const remoteId = isUuid(row.id) ? String(row.id) : (existing?.id || row.id);
+                      if (existing && isUuid(row.id) && existing.id !== remoteId) {
+                        const oldId = existing.id;
+                        const map = { ...readLive(KEYS.matchChats, {}) };
+                        if (Array.isArray(map[oldId]) && map[oldId].length) {
+                          map[remoteId] = [...(map[remoteId] || []), ...map[oldId]].slice(-200);
+                          delete map[oldId];
+                          writeLive(KEYS.matchChats, map);
+                        }
+                        if (unlockedChatMatchIds.has(oldId)) {
+                          unlockedChatMatchIds.delete(oldId);
+                          unlockedChatMatchIds.add(remoteId);
+                        }
+                        if (activeChatMatchId === oldId) activeChatMatchId = remoteId;
+                        if (chatTabMatchId === oldId) chatTabMatchId = remoteId;
+                      }
                       byCode.set(code, {
-                        id: row.id,
+                        ...(existing || {}),
+                        id: remoteId,
                         aHandle: row.a_handle,
                         bHandle: row.b_handle,
-                        aAvatar: p.aAvatar || "🧸",
-                        bAvatar: p.bAvatar || "🍓",
-                        aProfile: p.aProfile || null,
-                        bProfile: p.bProfile || null,
-                        score: row.score ?? 70,
-                        reason: p.reason || `${row.score ?? 70}% compatibility`,
-                        idealDate: p.idealDate || "Coffee & a walk",
+                        aAvatar: p.aAvatar || existing?.aAvatar || "🧸",
+                        bAvatar: p.bAvatar || existing?.bAvatar || "🍓",
+                        aProfile: p.aProfile || existing?.aProfile || null,
+                        bProfile: p.bProfile || existing?.bProfile || null,
+                        score: row.score ?? existing?.score ?? 70,
+                        reason: p.reason || existing?.reason || `${row.score ?? 70}% compatibility`,
+                        idealDate: p.idealDate || existing?.idealDate || "Coffee & a walk",
                         matchCode: code,
-                        createdAt: row.created_at
+                        createdAt: row.created_at || existing?.createdAt
                       });
                     });
                     state.matches = Array.from(byCode.values());
