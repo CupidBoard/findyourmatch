@@ -1,4 +1,6 @@
-// CupidBoard Cloud Bridge — Supabase REST + Realtime helper with in-memory fallback
+// CupidBoard Cloud Bridge — Phase 2 Safety & Moderation Hardening
+// Drop-in module imported by index.html as ./cupidboard-cloud.js.
+
 const STORAGE_PREFIX = "cupidboard_cloud_v1_";
 const memoryStore = new Map();
 const listeners = new Set();
@@ -12,13 +14,66 @@ export const SUPABASE_CONFIG = Object.freeze({
 
 const DEFAULT_CONFIG = {
   endpoint: "",
-  apiKey: SUPABASE_CONFIG.publishableKey,
+  apiKey: "",
   rateLimitWindowMs: 30000,
   maxCodeAttempts: 5
 };
 
 let config = { ...DEFAULT_CONFIG };
 let onlineCount = 1;
+
+function normalizeCode(code) {
+  return String(code || "").trim().toUpperCase();
+}
+
+function pairKey(aHandle, bHandle) {
+  return [String(aHandle || "").trim().toLowerCase(), String(bHandle || "").trim().toLowerCase()]
+    .sort()
+    .join("::");
+}
+
+function readLocalMap(key, fallback) {
+  const fullKey = STORAGE_PREFIX + key;
+  if (memoryStore.has(fullKey)) return memoryStore.get(fullKey);
+  try {
+    const raw = window.localStorage.getItem(fullKey);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    memoryStore.set(fullKey, parsed);
+    return parsed;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function writeLocalMap(key, value) {
+  const fullKey = STORAGE_PREFIX + key;
+  memoryStore.set(fullKey, value);
+  try {
+    window.localStorage.setItem(fullKey, JSON.stringify(value));
+  } catch (_) {}
+}
+
+async function postJson(path, body) {
+  const base = String(config.endpoint || "").replace(/\/+$/, "");
+  const headers = { "Content-Type": "application/json" };
+  if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
+  const res = await fetch(`${base}${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body || {})
+  });
+  if (!res.ok) {
+    throw new Error(`Cloud POST ${path} failed (${res.status})`);
+  }
+  const text = await res.text().catch(() => "");
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return {};
+  }
+}
 
 function notifyListeners(event) {
   for (const fn of listeners) {
@@ -28,51 +83,195 @@ function notifyListeners(event) {
   }
 }
 
-export function normalizeUsername(raw) {
-  const cleaned = String(raw || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_@.-]/g, "");
-  if (!cleaned) return "";
-  return cleaned.startsWith("@") ? cleaned : `@${cleaned}`;
-}
+export async function insertPoolProfileSupabase(handle, payload) {
+  const cleanHandle = String(handle || "").trim();
+  if (!cleanHandle) throw new Error("Handle is required");
 
-export function normalizeMatchCode(raw) {
-  return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
-}
-
-export function pairKey(aHandle, bHandle) {
-  return [normalizeUsername(aHandle || "a"), normalizeUsername(bHandle || "b")]
-    .sort()
-    .join("::");
-}
-
-function readLocalMap(key, fallback) {
-  const fullKey = STORAGE_PREFIX + key;
-  return memoryStore.has(fullKey) ? memoryStore.get(fullKey) : fallback;
-}
-
-function writeLocalMap(key, value) {
-  memoryStore.set(STORAGE_PREFIX + key, value);
-}
-
-async function supabaseRest(table, method = "GET", body = null, query = "") {
-  const key = config.apiKey || SUPABASE_CONFIG.publishableKey;
-  const headers = {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    "Content-Type": "application/json",
-    Prefer: "return=representation"
-  };
-  const res = await fetch(`${SUPABASE_CONFIG.restBase}/${table}${query}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/pool_profiles`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_CONFIG.publishableKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({ handle: cleanHandle, payload: payload || {} })
   });
+
   if (!res.ok) {
-    throw new Error(`Supabase REST ${method} ${table} failed (${res.status})`);
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Supabase REST POST pool_profiles failed (${res.status})${detail ? `: ${detail}` : ""}`);
+  }
+
+  const text = await res.text().catch(() => "");
+  if (!text) return [];
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function listPoolProfilesSupabase(limit = 50) {
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 50));
+  const res = await fetch(
+    `${SUPABASE_CONFIG.restBase}/pool_profiles?select=id,handle,payload,created_at&order=created_at.desc&limit=${safeLimit}`,
+    {
+      headers: {
+        apikey: SUPABASE_CONFIG.publishableKey,
+        Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`
+      }
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Supabase REST GET pool_profiles failed (${res.status})`);
   }
   return res.json();
+}
+
+export async function upsertMatchSupabase(matchRecord) {
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/matches?on_conflict=match_code`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_CONFIG.publishableKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=representation"
+    },
+    body: JSON.stringify(matchRecord || {})
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Supabase REST POST matches failed (${res.status})${detail ? `: ${detail}` : ""}`);
+  }
+  const text = await res.text().catch(() => "");
+  if (!text) return [];
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function sendMatchMessageSupabase({ matchId, senderHandle, body }) {
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/match_messages`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_CONFIG.publishableKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({
+      match_id: matchId,
+      sender_handle: String(senderHandle || "Guest").trim(),
+      body: String(body || "").trim()
+    })
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Supabase REST POST match_messages failed (${res.status})${detail ? `: ${detail}` : ""}`);
+  }
+  const text = await res.text().catch(() => "");
+  if (!text) return [];
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function submitSpotlightRequestSupabase(requestPayload) {
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/spotlight_requests`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_CONFIG.publishableKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify(requestPayload || {})
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Supabase REST POST spotlight_requests failed (${res.status})${detail ? `: ${detail}` : ""}`);
+  }
+  const text = await res.text().catch(() => "");
+  if (!text) return [];
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function recordBlockedPairSupabase(aHandle, bHandle) {
+  const key = pairKey(aHandle, bHandle);
+  if (!key || key === "::") throw new Error("Both handles are required to block a pair");
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/blocked_pairs?on_conflict=pair_key`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_CONFIG.publishableKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=representation"
+    },
+    body: JSON.stringify({ pair_key: key })
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Supabase REST POST blocked_pairs failed (${res.status})${detail ? `: ${detail}` : ""}`);
+  }
+  return { ok: true, pairKey: key };
+}
+
+export async function fetchPublicSegmentSnapshot() {
+  const headers = {
+    apikey: SUPABASE_CONFIG.publishableKey,
+    Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`
+  };
+
+  const safeGet = async (path) => {
+    try {
+      const res = await fetch(`${SUPABASE_CONFIG.restBase}/${path}`, { headers });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
+  };
+
+  const [matches, suggestions, shoutouts, blockedPairs] = await Promise.all([
+    safeGet("matches?select=id,a_handle,b_handle,match_code,score,payload,created_at&order=created_at.desc&limit=100"),
+    safeGet("suggestions?select=id,author,category,title,details,votes,created_at&order=created_at.desc&limit=100"),
+    safeGet("shoutouts?select=id,name,tier_label,amount,ref_code,message,status,duration_hours,expires_at,created_at&status=eq.approved&order=created_at.desc&limit=50"),
+    safeGet("blocked_pairs?select=pair_key&limit=500")
+  ]);
+
+  return { matches, suggestions, shoutouts, blockedPairs };
+}
+
+export function startOnlineSync({ sessionId, onSnapshot, intervalMs = 8000 } = {}) {
+  let stopped = false;
+
+  const tick = async () => {
+    if (stopped) return;
+    if (sessionId) {
+      await heartbeatPresence(sessionId).catch(() => {});
+    }
+    if (typeof onSnapshot === "function") {
+      const snap = await fetchPublicSegmentSnapshot();
+      if (!stopped && snap) onSnapshot(snap);
+    }
+  };
+
+  tick();
+  const timer = setInterval(tick, Math.max(3000, Number(intervalMs) || 8000));
+
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+  };
 }
 
 export const ready = true;
@@ -82,7 +281,7 @@ export function configureCloud(nextConfig = {}) {
 }
 
 export function isEnabled() {
-  return Boolean(SUPABASE_CONFIG.url && (config.apiKey || SUPABASE_CONFIG.publishableKey));
+  return Boolean(config.endpoint);
 }
 
 export function subscribeEvents(fn) {
@@ -99,6 +298,16 @@ export async function heartbeatPresence(sessionId) {
   }
   writeLocalMap("presence", presence);
   onlineCount = Math.max(1, Object.keys(presence).length);
+
+  if (config.endpoint) {
+    try {
+      const data = await postJson("/presence", { sessionId, ts: now });
+      if (typeof data?.onlineCount === "number") {
+        onlineCount = Math.max(1, data.onlineCount);
+      }
+    } catch (_) {}
+  }
+
   notifyListeners({ type: "presence", onlineCount });
   return onlineCount;
 }
@@ -114,86 +323,82 @@ export function subscribeOnlineCount(callback) {
 
 export async function syncStoreKey(key, value) {
   writeLocalMap(`store:${key}`, value);
+  if (config.endpoint) {
+    await postJson("/sync", { key, value, ts: Date.now() });
+  }
   notifyListeners({ type: "sync", key, value });
   return true;
 }
 
-export async function insertPoolProfileSupabase(handle, payload) {
-  const cleanHandle = normalizeUsername(handle) || String(handle || "").trim();
-  const rows = await supabaseRest("pool_profiles", "POST", {
-    handle: cleanHandle,
-    payload: payload || {}
-  });
-  return Array.isArray(rows) ? rows[0] : rows;
+export async function verifyMatchCodeRemote({ matchId, code, sessionId }) {
+  const normalized = normalizeCode(code);
+  const now = Date.now();
+  const attemptsMap = { ...readLocalMap("code_attempts", {}) };
+  const record = attemptsMap[sessionId] || { count: 0, lockedUntil: 0 };
+
+  if (record.lockedUntil > now) {
+    return {
+      ok: false,
+      rateLimited: true,
+      retryAfterSeconds: Math.ceil((record.lockedUntil - now) / 1000),
+      reason: "Too many attempts. Please wait before retrying."
+    };
+  }
+
+  if (config.endpoint) {
+    return postJson("/verify-code", { matchId, code: normalized, sessionId });
+  }
+
+  const matches = readLocalMap("store:cupid_live_matches", []);
+  const target = Array.isArray(matches)
+    ? matches.find((m) => (!matchId || m.id === matchId) && normalizeCode(m.matchCode) === normalized)
+    : null;
+
+  if (!target) {
+    record.count += 1;
+    if (record.count >= config.maxCodeAttempts) {
+      record.lockedUntil = now + config.rateLimitWindowMs;
+      record.count = 0;
+    }
+    attemptsMap[sessionId] = record;
+    writeLocalMap("code_attempts", attemptsMap);
+    return { ok: false, reason: "Invalid match code." };
+  }
+
+  delete attemptsMap[sessionId];
+  writeLocalMap("code_attempts", attemptsMap);
+  return { ok: true, matchId: target.id };
 }
 
-export async function listPoolProfilesSupabase(limit = 100) {
-  return supabaseRest(
-    "pool_profiles",
-    "GET",
-    null,
-    `?order=created_at.desc&limit=${Number(limit) || 100}`
-  );
+export async function blockAndUnmatchRemote({ aHandle, bHandle, matchId, sessionId }) {
+  const key = pairKey(aHandle, bHandle);
+  const blocked = new Set(readLocalMap("blocked_pairs", []));
+  blocked.add(key);
+  writeLocalMap("blocked_pairs", Array.from(blocked));
+
+  if (config.endpoint) {
+    await postJson("/block-unmatch", { pairKey: key, matchId, sessionId, ts: Date.now() });
+  }
+
+  notifyListeners({ type: "blocked", pairKey: key, matchId });
+  return { ok: true, pairKey: key };
 }
 
-export async function upsertMatchSupabase({ aHandle, bHandle, matchCode, score = 70, payload = {} }) {
-  const rows = await supabaseRest("matches", "POST", {
-    a_handle: normalizeUsername(aHandle),
-    b_handle: normalizeUsername(bHandle),
-    match_code: normalizeMatchCode(matchCode),
-    score: Number(score) || 70,
-    payload
-  });
-  return Array.isArray(rows) ? rows[0] : rows;
-}
-
-export async function sendMatchMessageSupabase({ matchId, senderHandle, body }) {
-  const rows = await supabaseRest("match_messages", "POST", {
-    match_id: matchId,
-    sender_handle: normalizeUsername(senderHandle) || "guest",
-    body: String(body || "").slice(0, 500)
-  });
-  return Array.isArray(rows) ? rows[0] : rows;
-}
-
-export async function submitSpotlightRequestSupabase(req) {
-  const rows = await supabaseRest("spotlight_requests", "POST", {
-    handle: normalizeUsername(req.handle) || String(req.handle || ""),
-    amount: Number(req.amount) || 50,
-    hours: Number(req.hours) || 1,
-    ref_code: String(req.refCode || "").trim(),
-    status: req.status || "pending",
-    expires_at: req.expiresAt ? new Date(req.expiresAt).toISOString() : null,
-    payload: req
-  });
-  return Array.isArray(rows) ? rows[0] : rows;
-}
-
-export async function submitSafetyReportRemote({ matchId, reason, note = "", sessionId = "anon" }) {
+export async function submitSafetyReportRemote({ matchId, reason, sessionId }) {
   const reports = [...readLocalMap("reports", [])];
   const entry = {
     id: `cloud_rep_${Date.now()}`,
-    matchId: matchId || null,
+    matchId: matchId || "",
     reason: String(reason || "Safety concern").slice(0, 160),
-    note: String(note || "").slice(0, 300),
-    sessionId,
+    sessionId: sessionId || "anon",
     createdAt: new Date().toISOString()
   };
   reports.unshift(entry);
   writeLocalMap("reports", reports.slice(0, 200));
 
-  try {
-    await supabaseRest("safety_reports", "POST", {
-      match_id: null,
-      reason: entry.reason,
-      note: entry.note
-    });
-  } catch (_) {}
-  return entry;
-}
+  if (config.endpoint) {
+    await postJson("/reports", entry);
+  }
 
-export async function recordBlockedPairSupabase(aHandle, bHandle) {
-  const key = pairKey(aHandle, bHandle);
-  const rows = await supabaseRest("blocked_pairs", "POST", { pair_key: key });
-  return Array.isArray(rows) ? rows[0] : rows;
+  return { ok: true, reportId: entry.id };
 }
