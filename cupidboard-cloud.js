@@ -1,5 +1,18 @@
-// CupidBoard Cloud Bridge — Phase 2 Safety & Moderation Hardening
-// Drop-in module imported by index.html as ./cupidboard-cloud.js.
+id: `cloud_rep_${Date.now()}`,
+    matchId: matchId || "",
+    reason: String(reason || "Safety concern").slice(0, 160),
+    sessionId: sessionId || "anon",
+    createdAt: new Date().toISOString()
+  };
+  reports.unshift(entry);
+  writeLocalMap("reports", reports// CupidBoard Cloud Bridge — Phase 2 Safety & Moderation Hardening
+// Drop-in module imported by inde
+  if (config.endpoint) {
+    await postJson("/reports", entry);
+  }
+
+  return { ok: true, reportId: entry.id };
+}x.html as ./cupidboard-cloud.js.
 
 const STORAGE_PREFIX = "cupidboard_cloud_v1_";
 const memoryStore = new Map();
@@ -87,13 +100,13 @@ export async function insertPoolProfileSupabase(handle, payload) {
   const cleanHandle = String(handle || "").trim();
   if (!cleanHandle) throw new Error("Handle is required");
 
-  const res = await fetch(`${SUPABASE_CONFIG.restBase}/pool_profiles`, {
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/pool_profiles?on_conflict=handle`, {
     method: "POST",
     headers: {
       apikey: SUPABASE_CONFIG.publishableKey,
       Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
       "Content-Type": "application/json",
-      Prefer: "return=representation"
+      Prefer: "resolution=merge-duplicates,return=representation"
     },
     body: JSON.stringify({ handle: cleanHandle, payload: payload || {} })
   });
@@ -179,6 +192,73 @@ export async function sendMatchMessageSupabase({ matchId, senderHandle, body }) 
   } catch (_) {
     return [];
   }
+}
+
+export async function listMatchMessagesSupabase(matchId, limit = 100) {
+  if (!matchId) return [];
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
+  const res = await fetch(
+    `${SUPABASE_CONFIG.restBase}/match_messages?match_id=eq.${encodeURIComponent(matchId)}&select=id,match_id,sender_handle,body,created_at&order=created_at.asc&limit=${safeLimit}`,
+    {
+      headers: {
+        apikey: SUPABASE_CONFIG.publishableKey,
+        Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`
+      }
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Supabase REST GET match_messages failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function insertSuggestionSupabase({ author, category, title, details, votes = 1 }) {
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/suggestions`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_CONFIG.publishableKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({
+      author: String(author || "Anonymous").trim() || "Anonymous",
+      category: String(category || "Segment Format").trim(),
+      title: String(title || "").trim(),
+      details: String(details || "").trim(),
+      votes: Number(votes) || 1
+    })
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Supabase REST POST suggestions failed (${res.status})${detail ? `: ${detail}` : ""}`);
+  }
+  return res.json();
+}
+
+export async function insertShoutoutSupabase({ name, tierLabel, amount, refCode, message }) {
+  const res = await fetch(`${SUPABASE_CONFIG.restBase}/shoutouts`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_CONFIG.publishableKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    },
+    body: JSON.stringify({
+      name: String(name || "Anonymous").trim(),
+      tier_label: String(tierLabel || "🥐 Pastry + Latte").trim(),
+      amount: amount ? Number(amount) : null,
+      ref_code: String(refCode || "").trim(),
+      message: String(message || "").trim(),
+      status: "pending"
+    })
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Supabase REST POST shoutouts failed (${res.status})${detail ? `: ${detail}` : ""}`);
+  }
+  return res.json();
 }
 
 export async function submitSpotlightRequestSupabase(requestPayload) {
@@ -292,7 +372,20 @@ export function subscribeEvents(fn) {
 export async function heartbeatPresence(sessionId) {
   const now = Date.now();
   const presence = { ...readLocalMap("presence", {}) };
-  presence[sessionId] = now;
+  const key = String(sessionId || "anon").trim().toLowerCase();
+  if (key.startsWith("acct:")) {
+    const handle = key.slice(5);
+    for (const existingKey of Object.keys(presence)) {
+      if (
+        existingKey.startsWith("sess_") ||
+        existingKey.endsWith(`::${handle}`) ||
+        existingKey === `guest:${handle}`
+      ) {
+        delete presence[existingKey];
+      }
+    }
+  }
+  presence[key] = now;
   for (const [id, ts] of Object.entries(presence)) {
     if (now - Number(ts || 0) > 15000) delete presence[id];
   }
@@ -301,7 +394,7 @@ export async function heartbeatPresence(sessionId) {
 
   if (config.endpoint) {
     try {
-      const data = await postJson("/presence", { sessionId, ts: now });
+      const data = await postJson("/presence", { sessionId: key, ts: now });
       if (typeof data?.onlineCount === "number") {
         onlineCount = Math.max(1, data.onlineCount);
       }
@@ -386,19 +479,4 @@ export async function blockAndUnmatchRemote({ aHandle, bHandle, matchId, session
 
 export async function submitSafetyReportRemote({ matchId, reason, sessionId }) {
   const reports = [...readLocalMap("reports", [])];
-  const entry = {
-    id: `cloud_rep_${Date.now()}`,
-    matchId: matchId || "",
-    reason: String(reason || "Safety concern").slice(0, 160),
-    sessionId: sessionId || "anon",
-    createdAt: new Date().toISOString()
-  };
-  reports.unshift(entry);
-  writeLocalMap("reports", reports.slice(0, 200));
-
-  if (config.endpoint) {
-    await postJson("/reports", entry);
-  }
-
-  return { ok: true, reportId: entry.id };
-}
+  const entry = {.slice(0, 200));
