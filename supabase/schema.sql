@@ -4,7 +4,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.pool_profiles (
   id uuid primary key default gen_random_uuid(),
   handle text not null,
-  payload jsonb not null,
+  payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 create index if not exists idx_pool_profiles_handle on public.pool_profiles (lower(handle));
@@ -21,6 +21,7 @@ create table if not exists public.matches (
   created_at timestamptz not null default now()
 );
 create index if not exists idx_matches_code on public.matches (upper(match_code));
+create index if not exists idx_matches_created on public.matches (created_at desc);
 
 -- 3. Match chat messages
 create table if not exists public.match_messages (
@@ -44,6 +45,7 @@ create table if not exists public.spotlight_requests (
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+create index if not exists idx_spotlight_requests_status on public.spotlight_requests (status, created_at desc);
 
 -- 5. Private verdicts / pitches
 create table if not exists public.verdicts (
@@ -54,6 +56,7 @@ create table if not exists public.verdicts (
   pitch text not null,
   created_at timestamptz not null default now()
 );
+create index if not exists idx_verdicts_target on public.verdicts (lower(target_handle), created_at desc);
 
 -- 6. Community suggestions
 create table if not exists public.suggestions (
@@ -65,6 +68,7 @@ create table if not exists public.suggestions (
   votes int not null default 1,
   created_at timestamptz not null default now()
 );
+create index if not exists idx_suggestions_created on public.suggestions (created_at desc);
 
 -- 7. Support shoutouts & approval queue
 create table if not exists public.shoutouts (
@@ -79,6 +83,7 @@ create table if not exists public.shoutouts (
   expires_at timestamptz,
   created_at timestamptz not null default now()
 );
+create index if not exists idx_shoutouts_status on public.shoutouts (status, created_at desc);
 
 -- 8. Private Host DMs
 create table if not exists public.host_dms (
@@ -89,6 +94,7 @@ create table if not exists public.host_dms (
   body text not null,
   created_at timestamptz not null default now()
 );
+create index if not exists idx_host_dms_session on public.host_dms (session_id, created_at asc);
 
 -- 9. Safety reports (metadata only)
 create table if not exists public.safety_reports (
@@ -98,6 +104,7 @@ create table if not exists public.safety_reports (
   note text,
   created_at timestamptz not null default now()
 );
+create index if not exists idx_safety_reports_created on public.safety_reports (created_at desc);
 
 -- 10. Blocked pairs (BLK-XXXX confirmation)
 create table if not exists public.blocked_pairs (
