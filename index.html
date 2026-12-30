@@ -324,7 +324,7 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-16 z-[60] flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+  <div id="toast-container" aria-live="polite" class="fixed bottom-20 right-4 sm:bottom-4 sm:right-28 z-[60] flex flex-col gap-2 max-w-xs pointer-events-none"></div>
 
   <div id="opening-greeting" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#fff7f8]/95 backdrop-blur-md overflow-hidden transition-opacity duration-300">
     <div class="pixel-opening-grid" aria-hidden="true"></div>
@@ -1213,12 +1213,20 @@
                   <input id="preview-req-age" type="number" required min="18" max="120" placeholder="23" class="zine-input w-full px-3 py-2 text-sm" />
                 </div>
                 <div>
+                  <label class="block text-xs font-bold uppercase mb-1">Age Pref *</label>
+                  <input id="preview-req-age-pref" type="text" required placeholder="e.g. 22–28 or Any" class="zine-input w-full px-3 py-2 text-sm" />
+                </div>
+                <div>
                   <label class="block text-xs font-bold uppercase mb-1">Pool / Orientation *</label>
                   <input id="preview-req-orientation" type="text" required placeholder="WLW / MLM / Bi / Straight" class="zine-input w-full px-3 py-2 text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase mb-1">Type *</label>
                   <input id="preview-req-type" type="text" required placeholder="femmes / soft masc / chill" class="zine-input w-full px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase mb-1">Career *</label>
+                  <input id="preview-req-career" type="text" required placeholder="e.g. Working · Designer" class="zine-input w-full px-3 py-2 text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase mb-1">Location *</label>
@@ -1232,11 +1240,23 @@
                   <label class="block text-xs font-bold uppercase mb-1">Love Language *</label>
                   <input id="preview-req-love" type="text" required placeholder="quality time" class="zine-input w-full px-3 py-2 text-sm" />
                 </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase mb-1">LDR *</label>
+                  <input id="preview-req-ldr" type="text" required placeholder="yay / nay / depends" class="zine-input w-full px-3 py-2 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold uppercase mb-1">Hobbies *</label>
+                  <input id="preview-req-hobbies" type="text" required placeholder="Baking, thrifting, indie films" class="zine-input w-full px-3 py-2 text-sm" />
+                </div>
               </div>
 
               <div>
                 <label class="block text-xs font-bold uppercase mb-1">About / Bio *</label>
                 <textarea id="preview-req-about" rows="2" required maxlength="240" placeholder="Short bio for the live preview card..." class="zine-textarea w-full px-3 py-2 text-sm"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase mb-1">Dealbreaker *</label>
+                <input id="preview-req-dealbreaker" type="text" required maxlength="180" placeholder="e.g. No future plans; dishonesty" class="zine-input w-full px-3 py-2 text-sm" />
               </div>
 
               <div class="zine-card-soft p-3.5 bg-[#fff7f8] space-y-3">
@@ -2073,6 +2093,9 @@
         const key = pairKey(match.aHandle, match.bHandle);
         if (!blocked.includes(key)) blocked.push(key);
         writeLive(KEYS.blockedPairs, blocked);
+        import("./cupidboard-cloud.js")
+          .then((cloud) => cloud?.recordBlockedPairSupabase?.(match.aHandle, match.bHandle))
+          .catch(() => {});
         state.matches = state.matches.filter((m) => m.id !== matchId);
         writeLive(KEYS.matches, state.matches);
         unlockedChatMatchIds.delete(matchId);
@@ -2151,8 +2174,8 @@
           writeLive(KEYS.currentUser, username);
           restoreUserVault(username);
           syncAuthStatusUI();
-          closeGreeting("pool");
-          showToast(`Welcome, ${username}!`);
+          closeGreeting(state.currentMode || "pool");
+          showToast(`Signed in as ${username}`);
         });
 
         document.getElementById("auth-login-form")?.addEventListener("submit", (e) => {
@@ -2441,39 +2464,6 @@
         if (consent) consent.checked = true;
       }
 
-      function restoreUserVault(username) {
-        const norm = normalizeUsername(username);
-        if (!norm) return;
-        const userVault = readLive("cupid_live_user_vault", {});
-        const saved = userVault && userVault[norm];
-        if (!saved) return;
-        if (Array.isArray(saved.matches) && saved.matches.length) {
-          const byId = new Map((state.matches || []).map((m) => [m.id, m]));
-          saved.matches.forEach((m) => { if (m && m.id) byId.set(m.id, m); });
-          state.matches = Array.from(byId.values());
-          writeLive(KEYS.matches, state.matches);
-        }
-        if (Array.isArray(saved.unlockedRoomIds)) {
-          saved.unlockedRoomIds.forEach((id) => unlockedChatMatchIds.add(id));
-        }
-        if (Array.isArray(saved.deletedRoomIds)) {
-          saved.deletedRoomIds.forEach((id) => deletedChatMatchIds.add(id));
-        }
-        if (saved.matchChats && typeof saved.matchChats === "object") {
-          const mergedChats = { ...readLive(KEYS.matchChats, {}) };
-          Object.entries(saved.matchChats).forEach(([roomId, msgs]) => {
-            if (!Array.isArray(msgs)) return;
-            const existing = Array.isArray(mergedChats[roomId]) ? mergedChats[roomId] : [];
-            const seen = new Set(existing.map((x) => x.id));
-            mergedChats[roomId] = [...existing, ...msgs.filter((x) => x && !seen.has(x.id))];
-          });
-          writeLive(KEYS.matchChats, mergedChats);
-        }
-        renderMatches();
-        renderChatTab();
-        syncActiveRoomsBadge();
-      }
-
       function getAccountsMap() {
         const map = readLive(KEYS.accounts, {});
         return map && typeof map === "object" ? map : {};
@@ -2623,6 +2613,43 @@
         writeLive(KEYS.matchChats, map);
       }
 
+      function isUuid(val) {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || ""));
+      }
+
+      function syncRemoteMatchMessages(match) {
+        if (!match || !isUuid(match.id)) return;
+        import("./cupidboard-cloud.js")
+          .then((cloud) => cloud?.listMatchMessagesSupabase?.(match.id, 100))
+          .then((rows) => {
+            if (!Array.isArray(rows) || !rows.length) return;
+            const local = getChatThread(match.id);
+            const seen = new Set(local.map((m) => String(m.id)));
+            const me = getLockedSenderHandle();
+            const merged = [...local];
+            for (const r of rows) {
+              const id = String(r.id);
+              if (seen.has(id)) continue;
+              seen.add(id);
+              merged.push({
+                id,
+                sender: r.sender_handle || "Match",
+                senderHandle: r.sender_handle || "Match",
+                senderSide: me && normalizeUsername(r.sender_handle) === me ? "user" : "peer",
+                text: r.body || "",
+                createdAt: r.created_at || new Date().toISOString()
+              });
+            }
+            const map = { ...readLive(KEYS.matchChats, {}) };
+            map[match.id] = merged.slice(-200);
+            LIVE_STORE[KEYS.matchChats] = map;
+            try { localStorage.setItem(KEYS.matchChats, JSON.stringify(map)); } catch (_) {}
+            if (activeChatMatchId === match.id) renderChatMessages(match);
+            if (chatTabMatchId === match.id) renderChatTabMessages(match);
+          })
+          .catch(() => {});
+      }
+
       function renderChatMessages(match) {
         const box = document.getElementById("match-chat-messages");
         if (!box) return;
@@ -2652,6 +2679,7 @@
         renderMatchedProfilesGrid("match-chat-profiles-grid", match, unlocked);
         applyCombinedPromptsToArea("match-chat", match, unlocked);
         renderChatMessages(match);
+        if (unlocked) syncRemoteMatchMessages(match);
         document.getElementById("match-chat-modal")?.classList.remove("hidden");
       }
 
@@ -2876,12 +2904,17 @@
             handle: String(document.getElementById("preview-req-handle")?.value || "").trim(),
             vibe: String(document.getElementById("preview-req-vibe")?.value || "").trim(),
             age: String(document.getElementById("preview-req-age")?.value || "").trim(),
+            agePref: String(document.getElementById("preview-req-age-pref")?.value || "").trim(),
             orientation: String(document.getElementById("preview-req-orientation")?.value || "").trim(),
             type: String(document.getElementById("preview-req-type")?.value || "").trim(),
+            career: String(document.getElementById("preview-req-career")?.value || "").trim(),
             location: String(document.getElementById("preview-req-location")?.value || "").trim(),
             idealDate: String(document.getElementById("preview-req-ideal-date")?.value || "").trim(),
             loveLanguage: String(document.getElementById("preview-req-love")?.value || "").trim(),
+            ldr: String(document.getElementById("preview-req-ldr")?.value || "").trim(),
+            hobbies: String(document.getElementById("preview-req-hobbies")?.value || "").trim(),
             about: String(document.getElementById("preview-req-about")?.value || "").trim(),
+            dealbreaker: String(document.getElementById("preview-req-dealbreaker")?.value || "").trim(),
             hours,
             paymentMethod: String(document.getElementById("preview-req-method")?.value || "InstaPay / QR"),
             amount,
@@ -2892,6 +2925,16 @@
 
           state.previewRequests.unshift(req);
           writeLive(KEYS.previewRequests, state.previewRequests);
+          import("./cupidboard-cloud.js")
+            .then((cloud) => cloud?.submitSpotlightRequestSupabase?.({
+              handle: req.handle,
+              amount: req.amount,
+              hours: req.hours,
+              ref_code: req.refCode,
+              status: "pending",
+              payload: req
+            }))
+            .catch(() => {});
           form.reset();
           syncFee();
           renderPreviewRequestsStatus();
@@ -2996,7 +3039,7 @@
             : `⏱️ ${formatRemainingCountdown(req.expiresAt, now)}`;
           const pitchCount = state.pitches.filter((pt) => pt.targetHandle === req.handle || (!pt.targetHandle && req.isHostPinned)).length;
           return `
-            <div data-spotlight-id="${escapeHTML(req.id)}" class="spotlight-lineup-card snap-start shrink-0 w-80 sm:w-96 text-left zine-card-soft p-4 space-y-2.5 transition-colors ${isSelected ? "bg-rose-100" : "bg-[#fff7f8]"}">
+            <div data-spotlight-id="${escapeHTML(req.id)}" class="spotlight-lineup-card snap-start shrink-0 w-[calc(100vw-3.5rem)] max-w-80 sm:w-96 text-left zine-card-soft p-4 space-y-2.5 transition-colors ${isSelected ? "bg-rose-100" : "bg-[#fff7f8]"}">
               <div class="flex items-center justify-between gap-2 border-b border-dashed border-[#23171d]/20 pb-2">
                 <button type="button" data-focus-id="${escapeHTML(req.id)}" class="lineup-focus-btn font-serif-zine text-base font-bold truncate text-left hover:underline">${escapeHTML(req.handle)}</button>
                 <span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-[#23171d] text-emerald-950 shrink-0">${escapeHTML(badgeText)}</span>
@@ -3063,7 +3106,7 @@
               requestId: req.id,
               hours: req.hours || 1,
               expiresAt: req.expiresAt,
-              card: { ...DEFAULT_DATEYOU_CARD, handle: req.handle, badge: `Paid Spotlight • ${req.vibe}`, vibe: req.vibe, age: req.age, orientation: req.orientation, type: req.type, location: req.location, idealDate: req.idealDate, loveLanguage: req.loveLanguage, about: req.about }
+              card: { ...DEFAULT_DATEYOU_CARD, handle: req.handle, badge: `Paid Spotlight • ${req.vibe}`, vibe: req.vibe, age: req.age, agePref: req.agePref, orientation: req.orientation, type: req.type, career: req.career, location: req.location, idealDate: req.idealDate, loveLanguage: req.loveLanguage, ldr: req.ldr, hobbies: req.hobbies, about: req.about, dealbreaker: req.dealbreaker }
             };
             writeLive("cupid_live_active_spotlight", state.activeSpotlight);
             renderDateYouCard();
@@ -3335,6 +3378,7 @@
         renderMatchedProfilesGrid("chat-tab-profiles-grid", current, unlockedChatMatchIds.has(current.id));
         applyCombinedPromptsToArea("chat-tab", current, unlockedChatMatchIds.has(current.id));
         renderChatTabMessages(current);
+        syncRemoteMatchMessages(current);
       }
 
       function initDedicatedChatTab() {
@@ -3368,20 +3412,30 @@
         document.getElementById("suggestion-form")?.addEventListener("submit", (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          state.suggestions.unshift({ id: "s_" + Date.now(), author: String(fd.get("author") || "Anonymous").trim() || "Anonymous", category: String(fd.get("category") || "Segment Format"), title: String(fd.get("title") || "").trim(), details: String(fd.get("details") || "").trim(), votes: 1 });
-          writeLive(KEYS.suggestions, state.suggestions); e.target.reset(); renderSuggestions(); showToast("Suggestion posted live!");
+          const suggestion = { id: "s_" + Date.now(), author: String(fd.get("author") || "Anonymous").trim() || "Anonymous", category: String(fd.get("category") || "Segment Format"), title: String(fd.get("title") || "").trim(), details: String(fd.get("details") || "").trim(), votes: 1 };
+          state.suggestions.unshift(suggestion);
+          writeLive(KEYS.suggestions, state.suggestions);
+          import("./cupidboard-cloud.js")
+            .then((cloud) => cloud?.insertSuggestionSupabase?.(suggestion))
+            .catch(() => {});
+          e.target.reset(); renderSuggestions(); showToast("Suggestion posted live!");
         });
 
         document.getElementById("shoutout-form")?.addEventListener("submit", (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const rawAmount = Number(fd.get("amount"));
-          state.shoutouts.unshift({
+          const shoutout = {
             id: "so_" + Date.now(), name: String(fd.get("name") || "Anonymous").trim(), tierLabel: String(fd.get("tierLabel") || "🥐 Pastry + Latte").trim(),
             amount: Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : null, refCode: String(fd.get("refCode") || "").trim(), message: String(fd.get("message") || "").trim(),
             status: "pending", durationHours: 1, durationLabel: "1h", expiresAt: 0, createdAt: new Date().toISOString()
-          });
-          writeLive(KEYS.shoutouts, state.shoutouts); e.target.reset(); renderShoutouts(); renderPoolShoutoutsStrip();
+          };
+          state.shoutouts.unshift(shoutout);
+          writeLive(KEYS.shoutouts, state.shoutouts);
+          import("./cupidboard-cloud.js")
+            .then((cloud) => cloud?.insertShoutoutSupabase?.(shoutout))
+            .catch(() => {});
+          e.target.reset(); renderShoutouts(); renderPoolShoutoutsStrip();
           if (state.unlocked) renderHost();
           showToast("Shoutout submitted for host verification!");
         });
@@ -3403,1589 +3457,843 @@
           e.preventDefault();
           if (!pendingBlockMatchId || !pendingBlockQrCode) return;
           const inp = document.getElementById("block-qr-input"), err = document.getElementById("block-qr-error");
-          if (normalizeMatchCode(inp?.value || "") !== normalizeMatchCode(pendingBlockQrCode)) { err?.classList.remove("hidden"); return showToast("Unique QR code does not match"); }
-          const matchId = pendingBlockMatchId; closeBlockQrModal(); blockAndUnmatch(matchId);
-        });
-        document.getElementById("match-chat-code-form")?.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const match = state.matches.find((m) => m.id === activeChatMatchId);
-          if (!match) return;
-          const code = normalizeMatchCode(document.getElementById("match-chat-code-input")?.value || "");
-          if (code && code === normalizeMatchCode(match.matchCode)) {
-            unlockedChatMatchIds.add(match.id);
-            document.getElementById("match-chat-code-gate")?.classList.add("hidden"); document.getElementById("match-chat-form")?.classList.remove("hidden");
-            renderMatchedProfilesGrid("match-chat-profiles-grid", match, true); applyCombinedPromptsToArea("match-chat", match, true);
-            renderChatMessages(match); renderChatTab(); syncActiveRoomsBadge(); showToast("Chat room unlocked!");
-          } else document.getElementById("match-chat-code-error")?.classList.remove("hidden");
-        });
-        const dispatchModalMessage = (text) => {
-          const match = state.matches.find((m) => m.id === activeChatMatchId);
-          if (!match || !unlockedChatMatchIds.has(match.id)) return showToast("Unlock this chat room first.");
-          const senderHandle = getLockedSenderHandle();
-          if (!senderHandle) { openAuthGate("login"); return showToast("Sign in with your @handle to send messages."); }
-          saveChatMessage(match.id, { id: "msg_" + Date.now(), senderSide: "user", senderHandle, sender: senderHandle, text, createdAt: new Date().toISOString() });
-          document.getElementById("match-chat-safety-warning")?.classList.add("hidden"); pendingSafetyMessage = null;
-          renderChatMessages(match); if (chatTabMatchId === match.id) renderChatTabMessages(match); playChime("click");
-        };
-        document.getElementById("match-chat-form")?.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inp = document.getElementById("match-chat-input"), text = String(inp?.value || "").trim();
-          if (!text) return;
-          const flag = detectSafetyFlag(text);
-          if (flag) { pendingSafetyMessage = { target: "modal", text, inputId: "match-chat-input" }; document.getElementById("match-chat-safety-text").textContent = flag; document.getElementById("match-chat-safety-warning")?.classList.remove("hidden"); return; }
-          dispatchModalMessage(text); if (inp) inp.value = "";
-        });
-        document.getElementById("match-chat-safety-send-anyway")?.addEventListener("click", () => {
-          if (!pendingSafetyMessage || pendingSafetyMessage.target !== "modal") return;
-          dispatchModalMessage(pendingSafetyMessage.text); const inp = document.getElementById(pendingSafetyMessage.inputId); if (inp) inp.value = "";
-        });
-        document.getElementById("match-chat-quick-signin")?.addEventListener("click", () => openAuthGate("login"));
-        document.getElementById("chat-tab-quick-signin")?.addEventListener("click", () => openAuthGate("login"));
-        document.getElementById("chat-tab-block-btn")?.addEventListener("click", () => { const id = chatTabMatchId || state.matches.find((m) => unlockedChatMatchIds.has(m.id))?.id || ""; if (!id) return showToast("Unlock a match room first."); openBlockQrModal(id); });
-        document.getElementById("chat-tab-report-btn")?.addEventListener("click", () => { const id = chatTabMatchId || state.matches.find((m) => unlockedChatMatchIds.has(m.id))?.id || ""; if (!id) return showToast("Unlock a match room first."); openReportHostModal(id); });
-        document.getElementById("btn-chat-tab-popout")?.addEventListener("click", () => { const id = chatTabMatchId || state.matches.find((m) => unlockedChatMatchIds.has(m.id))?.id || ""; if (!id) return showToast("Unlock a match room first."); openMatchChat(id); });
-        const dispatchChatTabMessage = (text) => {
-          const match = state.matches.find((m) => m.id === chatTabMatchId);
-          if (!match || !unlockedChatMatchIds.has(match.id)) return showToast("Unlock this chat room first.");
-          const senderHandle = getLockedSenderHandle();
-          if (!senderHandle) { openAuthGate("login"); return showToast("Sign in with your @handle to send messages."); }
-          saveChatMessage(match.id, { id: "msg_" + Date.now(), senderSide: "user", senderHandle, sender: senderHandle, text, createdAt: new Date().toISOString() });
-          document.getElementById("chat-tab-safety-warning")?.classList.add("hidden"); pendingSafetyMessage = null;
-          renderChatTabMessages(match); if (activeChatMatchId === match.id) renderChatMessages(match); playChime("click");
-        };
-        document.getElementById("chat-tab-form")?.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inp = document.getElementById("chat-tab-input"), text = String(inp?.value || "").trim();
-          if (!text) return;
-          const flag = detectSafetyFlag(text);
-          if (flag) { pendingSafetyMessage = { target: "tab", text, inputId: "chat-tab-input" }; document.getElementById("chat-tab-safety-text").textContent = flag; document.getElementById("chat-tab-safety-warning")?.classList.remove("hidden"); return; }
-          dispatchChatTabMessage(text); if (inp) inp.value = "";
-        });
-        document.getElementById("chat-tab-safety-send-anyway")?.addEventListener("click", () => {
-          if (!pendingSafetyMessage || pendingSafetyMessage.target !== "tab") return;
-          dispatchChatTabMessage(pendingSafetyMessage.text); const inp = document.getElementById(pendingSafetyMessage.inputId); if (inp) inp.value = "";
+          if (normalizeMatchCode(inp?.value || "") !== normalizeMatchCode(pendingBlockQrCode)) { err?.classList.remove("hidden"); return showToast("Block QR code doesn't match."); }
+          err?.classList.add("hidden");
+          const id = pendingBlockMatchId;
+          closeBlockQrModal();
+          blockAndUnmatch(id);
         });
         document.getElementById("match-chat-block-btn")?.addEventListener("click", () => { if (activeChatMatchId) openBlockQrModal(activeChatMatchId); });
+        document.getElementById("chat-tab-block-btn")?.addEventListener("click", () => { if (chatTabMatchId) openBlockQrModal(chatTabMatchId); else showToast("Unlock a chat room first."); });
         document.getElementById("match-chat-report-btn")?.addEventListener("click", () => { if (activeChatMatchId) openReportHostModal(activeChatMatchId); });
-        document.querySelectorAll(".match-chat-prompt-chip").forEach((btn) => btn.addEventListener("click", () => { const inp = document.getElementById("match-chat-input"); if (inp) { inp.value = btn.dataset.chatPrompt || ""; inp.focus(); } }));
-        document.querySelectorAll(".chat-tab-prompt-chip").forEach((btn) => btn.addEventListener("click", () => { const inp = document.getElementById("chat-tab-input"); if (inp) { inp.value = btn.dataset.chatPrompt || ""; inp.focus(); } }));
-        document.getElementById("btn-close-match-popup")?.addEventListener("click", () => document.getElementById("match-popup-modal")?.classList.add("hidden"));
-        document.getElementById("btn-pool-popup-open-modal")?.addEventListener("click", () => { const m = state.matches.find((x) => x.id === latestPopupMatchId) || state.matches[0]; if (m) openMatchChat(m.id); });
-        document.getElementById("btn-pool-popup-dismiss")?.addEventListener("click", () => document.getElementById("pool-match-popup-banner")?.classList.add("hidden"));
-        document.getElementById("btn-copy-match-code")?.addEventListener("click", () => { const code = document.getElementById("match-popup-code")?.textContent || ""; copyText(code, code ? `Copied ${code}` : "No code"); });
-      }
+        document.getElementById("chat-tab-report-btn")?.addEventListener("click", () => { if (chatTabMatchId) openReportHostModal(chatTabMatchId); else showToast("Unlock a chat room first."); });
+        document.getElementById("match-chat-quick-signin")?.addEventListener("click", () => openAuthGate("login"));
+        document.getElementById("chat-tab-quick-signin")?.addEventListener("click", () => openAuthGate("login"));
+        document.getElementById("btn-chat-tab-popout")?.addEventListener("click", () => { if (!chatTabMatchId) return showToast("Unlock a match room first."); openMatchChat(chatTabMatchId); });
 
-      function formatShoutoutAmount(amount) {
-        const num = Number(amount);
-        if (!Number.isFinite(num) || num <= 0) return "";
-        return `₱${num.toLocaleString(undefined, { minimumFractionDigits: Number.isInteger(num) ? 0 : 2, maximumFractionDigits: 2 })}`;
-      }
+        const commitChatMessage = (target, matchId, text) => {
+          const match = state.matches.find((m) => m.id === matchId);
+          if (!match) return;
+          const lockedHandle = getLockedSenderHandle();
+          if (!lockedHandle) { openAuthGate("login"); return showToast("Sign in with your @handle to send messages."); }
+          saveChatMessage(match.id, { id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), sender: lockedHandle, senderHandle: lockedHandle, senderSide: "user", text, createdAt: new Date().toISOString() });
+          if (isUuid(match.id)) {
+            import("./cupidboard-cloud.js")
+              .then((cloud) => cloud?.sendMatchMessageSupabase?.({ matchId: match.id, senderHandle: lockedHandle, body: text }))
+              .catch(() => {});
+          }
+          pendingSafetyMessage = null;
+          document.getElementById(`${target}-safety-warning`)?.classList.add("hidden");
+          if (target === "match-chat") renderChatMessages(match);
+          else renderChatTabMessages(match);
+          renderChatTab();
+          playChime("click");
+        };
 
-      function computeTipDurationHours(shoutout) {
-        const amt = Number(shoutout?.amount || 0);
-        if (Number.isFinite(amt) && amt > 0) {
-          if (amt >= 1000) return 24;
-          if (amt >= 600) return 12;
-          if (amt >= 150) return 2;
-          if (amt >= 100) return 1;
-          if (amt >= 50) return 0.5;
-          return 0.5;
-        }
-        const tier = String(shoutout?.tierLabel || "").toLowerCase();
-        if (tier.includes("patron") || tier.includes("cupid")) return 12;
-        if (tier.includes("pastry") || tier.includes("latte")) return 2;
-        return 1;
-      }
+        const handleChatSubmit = (target, matchId, inputId) => {
+          const input = document.getElementById(inputId), text = String(input?.value || "").trim();
+          if (!matchId || !text) return;
+          if (!getLockedSenderHandle()) { openAuthGate("login"); return showToast("Sign in with your @handle to send messages."); }
+          const flag = detectSafetyFlag(text);
+          if (flag) {
+            pendingSafetyMessage = { target, matchId, text, inputId };
+            const warn = document.getElementById(`${target}-safety-warning`), warnText = document.getElementById(`${target}-safety-text`);
+            if (warnText) warnText.textContent = flag;
+            warn?.classList.remove("hidden");
+            return showToast("Check message safety before sending.");
+          }
+          if (input) input.value = "";
+          commitChatMessage(target, matchId, text);
+        };
 
-      function formatDurationLabel(hours) {
-        const h = Number(hours || 0);
-        if (h === 0.5) return "30 mins";
-        return `${h}h`;
-      }
-
-      function formatRemainingSpotlight(expiresAt, now = Date.now()) {
-        const remSec = Math.max(0, Math.floor((Number(expiresAt || 0) - now) / 1000));
-        const hrs = Math.floor(remSec / 3600);
-        const mins = Math.floor((remSec % 3600) / 60);
-        const secs = remSec % 60;
-        const pad = (n) => String(n).padStart(2, "0");
-        if (hrs > 0) return `${hrs}:${pad(mins)}:${pad(secs)} left`;
-        return `${pad(mins)}:${pad(secs)} left`;
-      }
-
-      function renderVerdictsTab() {
-        const badge = document.getElementById("header-verdicts-badge");
-        const list = document.getElementById("verdicts-list");
-        const noteEl = document.getElementById("verdicts-privacy-note");
-        const allPitches = Array.isArray(state.pitches) ? state.pitches : [];
-        const me = normalizeUsername(readLive(KEYS.currentUser, ""));
-
-        document.querySelectorAll(".verdict-filter-btn").forEach((btn) => {
-          const active = btn.dataset.verdictFilter === verdictFilterMode;
-          btn.classList.toggle("bg-rose-500", active);
-          btn.classList.toggle("text-white", active);
-          btn.classList.toggle("bg-white", !active);
-          btn.classList.toggle("text-[#23171d]", !active);
+        document.getElementById("match-chat-safety-send-anyway")?.addEventListener("click", () => {
+          if (!pendingSafetyMessage || pendingSafetyMessage.target !== "match-chat") return;
+          const { target, matchId, text, inputId } = pendingSafetyMessage;
+          const input = document.getElementById(inputId);
+          if (input) input.value = "";
+          commitChatMessage(target, matchId, text);
+        });
+        document.getElementById("chat-tab-safety-send-anyway")?.addEventListener("click", () => {
+          if (!pendingSafetyMessage || pendingSafetyMessage.target !== "chat-tab") return;
+          const { target, matchId, text, inputId } = pendingSafetyMessage;
+          const input = document.getElementById(inputId);
+          if (input) input.value = "";
+          commitChatMessage(target, matchId, text);
         });
 
-        if (!me) {
-          if (badge) badge.textContent = "0";
-          if (noteEl) noteEl.textContent = "Log in with your @handle to view verdicts stamped on your entry.";
-          if (list) list.innerHTML = '<div class="zine-card-soft p-4 bg-white col-span-full text-xs text-[#523f49] flex items-center justify-between gap-3 flex-wrap"><span>Sign in to check your private verdicts inbox.</span><button type="button" data-verdict-login="1" class="zine-btn px-3 py-1.5 text-xs font-bold bg-rose-500 text-white">🔑 Log In</button></div>';
-          list?.querySelector('[data-verdict-login="1"]')?.addEventListener("click", () => openAuthGate("login"));
-          return;
-        }
+        const bindPromptChips = (prefix, getMatchId, inputId) => {
+          document.querySelectorAll(`.${prefix}-prompt-chip`).forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const matchId = getMatchId();
+              if (!matchId) return showToast("Unlock a match room first.");
+              const promptText = String(btn.dataset.chatPrompt || "").trim();
+              if (!promptText) return;
+              const input = document.getElementById(inputId);
+              if (input) { input.value = promptText; input.focus(); }
+              playChime("click");
+            });
+          });
+        };
+        bindPromptChips("match-chat", () => activeChatMatchId, "match-chat-input");
+        bindPromptChips("chat-tab", () => chatTabMatchId, "chat-tab-input");
 
-        const myReceived = allPitches.filter((pt) => normalizeUsername(pt.targetHandle || "@lowkeyhost") === me);
-        const mySent = allPitches.filter((pt) => normalizeUsername(pt.applicant || "") === me);
-        if (badge) badge.textContent = String(myReceived.length);
-        if (noteEl) noteEl.textContent = `Showing private verdicts for ${me}. Other users cannot see verdicts stamped on your entry.`;
-
-        const filtered = verdictFilterMode === "sent" ? mySent : myReceived;
-        if (!list) return;
-
-        if (!filtered.length) {
-          list.innerHTML = `<p class="text-xs text-[#6c5560] col-span-full">${verdictFilterMode === "sent" ? `You haven't stamped any verdicts as ${escapeHTML(me)} yet.` : `No private verdicts stamped on ${escapeHTML(me)} yet.`}</p>`;
-          return;
-        }
-
-        list.innerHTML = filtered.map((pt) => {
-          const target = pt.targetHandle || "@lowkeyhost";
-          return `
-            <div class="zine-card-soft p-4 bg-white space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-zine text-xs font-bold text-rose-700">${escapeHTML(target)}</span>
-                <span class="font-mono-zine text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 border border-[#23171d] text-[#23171d]">${escapeHTML(pt.verdict || "APPROVED")}</span>
-              </div>
-              <div class="font-serif-zine text-sm font-bold">From ${escapeHTML(pt.applicant || "Guest")}</div>
-              <p class="text-xs text-[#523f49]">"${escapeHTML(pt.pitch || "")}"</p>
-            </div>
-          `;
-        }).join("");
-      }
-
-      document.querySelectorAll(".verdict-filter-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          verdictFilterMode = btn.dataset.verdictFilter === "sent" ? "sent" : "received";
-          renderVerdictsTab();
+        document.getElementById("match-chat-code-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const limitMsg = isCodeRateLimited();
+          if (limitMsg) return showToast(limitMsg);
+          const match = state.matches.find((m) => m.id === activeChatMatchId);
+          if (!match) return;
+          const input = document.getElementById("match-chat-code-input"), err = document.getElementById("match-chat-code-error");
+          if (normalizeMatchCode(input?.value || "") !== normalizeMatchCode(match.matchCode)) { recordFailedCodeAttempt(); err?.classList.remove("hidden"); return showToast("Match code doesn't match."); }
+          resetCodeAttempts(); err?.classList.add("hidden");
+          unlockedChatMatchIds.add(match.id); deletedChatMatchIds.delete(match.id);
+          if (input) input.value = "";
+          document.getElementById("match-chat-code-gate")?.classList.add("hidden");
+          document.getElementById("match-chat-form")?.classList.remove("hidden");
+          renderMatchedProfilesGrid("match-chat-profiles-grid", match, true); applyCombinedPromptsToArea("match-chat", match, true); renderChatMessages(match);
+          syncRemoteMatchMessages(match);
+          renderChatTab(); syncActiveRoomsBadge(); showToast("Match chat unlocked!"); playChime("match");
         });
-      });
+
+        document.getElementById("match-chat-form")?.addEventListener("submit", (e) => { e.preventDefault(); handleChatSubmit("match-chat", activeChatMatchId, "match-chat-input"); });
+        document.getElementById("chat-tab-form")?.addEventListener("submit", (e) => { e.preventDefault(); handleChatSubmit("chat-tab", chatTabMatchId, "chat-tab-input"); });
+      }
 
       function renderSuggestions() {
-        const list = document.getElementById("suggestions-list"), countEl = document.getElementById("suggestions-count");
-        if (countEl) countEl.textContent = `${state.suggestions.length} ideas`;
+        const list = document.getElementById("suggestions-list"), count = document.getElementById("suggestions-count");
+        if (count) count.textContent = `${state.suggestions.length} ${state.suggestions.length === 1 ? "idea" : "ideas"}`;
         if (!list) return;
-        list.innerHTML = state.suggestions.length ? state.suggestions.map((s) => `<div class="zine-card-soft p-3.5 space-y-1"><div class="font-serif-zine font-bold">${escapeHTML(s.title)}</div><p class="text-xs text-[#523f49]">${escapeHTML(s.details)}</p><div class="font-mono-zine text-[10px] text-[#6c5560]">by ${escapeHTML(s.author)}</div></div>`).join("") : '<p class="text-xs text-[#6c5560]">No suggestions yet.</p>';
+        list.innerHTML = state.suggestions.length ? state.suggestions.map((s) => `<div class="zine-card-soft p-3.5 flex items-start justify-between gap-3"><div class="space-y-1"><div class="flex items-center gap-2 flex-wrap"><strong class="font-serif-zine text-base">${escapeHTML(s.title)}</strong><span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#23171d]">${escapeHTML(s.category)}</span></div><p class="text-xs text-[#523f49]">${escapeHTML(s.details)}</p><div class="font-mono-zine text-[10px] text-[#6c5560]">by ${escapeHTML(s.author || "Anonymous")}</div></div><button type="button" data-vote-id="${escapeHTML(s.id)}" class="vote-sugg-btn zine-btn px-2.5 py-1 text-xs font-bold bg-amber-100 shrink-0">▲ ${escapeHTML(s.votes ?? 1)}</button></div>`).join("") : '<p class="text-xs text-[#6c5560]">No suggestions yet. Pitch the first idea!</p>';
+        list.querySelectorAll(".vote-sugg-btn").forEach((btn) => btn.addEventListener("click", () => {
+          const item = state.suggestions.find((x) => x.id === btn.dataset.voteId);
+          if (!item) return;
+          item.votes = (item.votes || 1) + 1; writeLive(KEYS.suggestions, state.suggestions); renderSuggestions(); playChime("click");
+        }));
+      }
+
+      function getActiveShoutouts(now = Date.now()) {
+        const list = Array.isArray(state.shoutouts) ? state.shoutouts : [];
+        return list.filter((s) => s.status === "approved" && (!s.expiresAt || Number(s.expiresAt) > now));
+      }
+
+      function renderPoolShoutoutsStrip() {
+        const ticker = document.getElementById("pool-shoutouts-ticker"), countEl = document.getElementById("pool-shoutouts-count");
+        const active = getActiveShoutouts();
+        if (countEl) countEl.textContent = `${active.length} live`;
+        if (!ticker) return;
+        if (!active.length) { ticker.innerHTML = '<p class="text-xs text-[#6c5560]">Approved shoutouts pop here automatically and expire based on the host\'s tip duration.</p>'; return; }
+        ticker.innerHTML = active.map((s) => `<div class="zine-card-soft px-3 py-2 bg-[#fff7f8] text-xs flex items-center gap-2"><span class="font-serif-zine font-bold">${escapeHTML(s.name)}</span><span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d]">${escapeHTML(s.tierLabel || "Supporter")}</span>${s.message ? `<span class="text-[#523f49] truncate max-w-[200px]">"${escapeHTML(s.message)}"</span>` : ""}${s.expiresAt ? `<span class="font-mono-zine text-[10px] text-emerald-800 font-bold">⏱️ ${escapeHTML(formatRemainingCountdown(s.expiresAt))}</span>` : ""}</div>`).join("");
       }
 
       function renderShoutouts() {
         const list = document.getElementById("shoutouts-list");
         if (!list) return;
-        const now = Date.now();
-        list.innerHTML = state.shoutouts.length ? state.shoutouts.map((s) => {
-          const amt = formatShoutoutAmount(s.amount), isLive = s.status === "approved" && Number(s.expiresAt || 0) > now;
-          const badge = isLive ? `<span class="font-mono-zine text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 border border-[#23171d] text-emerald-900">LIVE • ${escapeHTML(formatRemainingSpotlight(s.expiresAt, now))}</span>` : `<span class="font-mono-zine text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 border border-[#23171d] text-amber-900">${escapeHTML((s.status || "pending").toUpperCase())}</span>`;
-          return `<div class="zine-card-soft p-3 text-xs space-y-1"><div class="flex items-center justify-between gap-2"><div class="font-bold">${escapeHTML(s.name)} • ${escapeHTML(s.tierLabel)}${amt ? ` • <span class="font-mono-zine text-rose-700">${escapeHTML(amt)}</span>` : ""}</div>${badge}</div>${s.message ? `<p class="text-[#523f49]">"${escapeHTML(s.message)}"</p>` : ""}</div>`;
-        }).join("") : '<p class="text-xs text-[#6c5560]">No shoutouts yet.</p>';
+        const approved = getActiveShoutouts();
+        const pendingCount = state.shoutouts.filter((s) => s.status === "pending").length;
+        list.innerHTML = (approved.length ? approved.map((s) => `<div class="zine-card-soft p-3 text-xs space-y-1"><div class="flex items-center justify-between gap-2 flex-wrap"><strong class="font-serif-zine text-sm">${escapeHTML(s.name)}</strong><span class="font-mono-zine text-[10px] px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d]">${escapeHTML(s.tierLabel)}${s.amount ? ` • ₱${escapeHTML(s.amount)}` : ""}</span></div>${s.message ? `<p class="text-[#523f49]">"${escapeHTML(s.message)}"</p>` : ""}${s.expiresAt ? `<div class="font-mono-zine text-[10px] text-emerald-800 font-bold">⏱️ ${escapeHTML(formatRemainingCountdown(s.expiresAt))} left in spotlight</div>` : ""}</div>`).join("") : '<p class="text-xs text-[#6c5560]">No approved shoutouts live right now.</p>') + (pendingCount ? `<p class="font-mono-zine text-[10px] text-[#6c5560]">${pendingCount} shoutout${pendingCount === 1 ? "" : "s"} awaiting host verification.</p>` : "");
       }
 
-      function getActiveApprovedShoutouts(now = Date.now()) { return (Array.isArray(state.shoutouts) ? state.shoutouts : []).filter((s) => s.status === "approved" && Number(s.expiresAt || 0) > now); }
-
-      function renderPoolShoutoutsStrip() {
-        const ticker = document.getElementById("pool-shoutouts-ticker"), countEl = document.getElementById("pool-shoutouts-count");
-        if (!ticker) return;
-        const active = getActiveApprovedShoutouts();
-        if (countEl) countEl.textContent = `${active.length} live`;
-        if (!active.length) { ticker.innerHTML = '<p class="text-xs text-[#6c5560]">Approved shoutouts pop here automatically and expire based on the host\'s tip duration.</p>'; return; }
-        const now = Date.now();
-        ticker.innerHTML = active.map((s) => {
-          const amt = formatShoutoutAmount(s.amount);
-          return `<div class="match-card-celebrate zine-card-soft px-3.5 py-2.5 bg-[#fffdfb] min-w-[210px] max-w-xs flex-1 space-y-1"><div class="flex items-center justify-between gap-2"><span class="font-serif-zine text-sm font-bold text-rose-700">${escapeHTML(s.name)}</span><span class="font-mono-zine text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 border border-[#23171d]">${escapeHTML(formatRemainingSpotlight(s.expiresAt, now))}</span></div><div class="font-mono-zine text-[10px] text-[#523f49]">${escapeHTML(s.tierLabel || "Tip")}${amt ? ` • ${escapeHTML(amt)}` : ""}${s.durationLabel ? ` • ${escapeHTML(s.durationLabel)}` : ""}</div>${s.message ? `<p class="text-xs text-[#23171d]">"${escapeHTML(s.message)}"</p>` : ""}</div>`;
-        }).join("");
-      }
-
-      function syncHostApprovalsBadge() {
-        const badge = document.getElementById("host-pending-badge");
-        if (badge) badge.textContent = String((Array.isArray(state.shoutouts) ? state.shoutouts : []).filter((s) => (s.status || "pending") === "pending").length);
-        const previewsBadge = document.getElementById("host-previews-pending-badge");
-        if (previewsBadge) previewsBadge.textContent = String((Array.isArray(state.previewRequests) ? state.previewRequests : []).filter((r) => (r.status || "pending") === "pending").length);
-      }
-
-      function setHostSubtab(tab) {
-        if (!isHostAccount()) return;
-        hostActiveSubtab = tab === "approvals" ? "approvals" : "overview";
-        const approvalsEl = document.getElementById("host-approvals-panel");
-        const overviewEl = document.getElementById("host-overview-panels");
-        approvalsEl?.classList.toggle("hidden", hostActiveSubtab !== "approvals");
-        overviewEl?.classList.toggle("hidden", hostActiveSubtab !== "overview");
-        document.querySelectorAll(".host-subtab-btn").forEach((btn) => {
-          const active = btn.dataset.hostSubtab === hostActiveSubtab;
-          btn.classList.toggle("bg-[#23171d]", active);
-          btn.classList.toggle("text-white", active);
-          btn.classList.toggle("bg-white", !active);
-          btn.classList.toggle("text-[#23171d]", !active);
+      function renderVerdictsTab() {
+        const list = document.getElementById("verdicts-list"), badge = document.getElementById("header-verdicts-badge"), note = document.getElementById("verdicts-privacy-note");
+        const currentUser = normalizeUsername(readLive(KEYS.currentUser, ""));
+        const allPitches = Array.isArray(state.pitches) ? state.pitches : [];
+        const received = currentUser ? allPitches.filter((p) => normalizeUsername(p.targetHandle || HOST_USERNAME) === currentUser) : [];
+        const sent = currentUser ? allPitches.filter((p) => normalizeUsername(p.applicant) === currentUser) : [];
+        if (badge) badge.textContent = String(received.length);
+        document.querySelectorAll(".verdict-filter-btn").forEach((btn) => {
+          const active = btn.dataset.verdictFilter === verdictFilterMode;
+          btn.classList.toggle("bg-rose-500", active); btn.classList.toggle("text-white", active); btn.classList.toggle("bg-white", !active); btn.classList.toggle("text-[#23171d]", !active);
         });
-        if (state.unlocked) {
-          if (hostActiveSubtab === "approvals") {
-            renderHostApprovalsPanel();
-          } else {
-            renderHost();
-          }
+        if (!list) return;
+        if (!currentUser) {
+          if (note) note.textContent = "Sign in with your @handle to view private verdicts stamped on your profile.";
+          list.innerHTML = `<div class="zine-card-soft p-4 bg-[#fff7f8] col-span-full flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-[#523f49]">Verdicts are private and only visible to the signed-in @handle.</p><button type="button" id="btn-verdicts-signin" class="zine-btn px-3.5 py-1.5 text-xs font-bold bg-rose-500 text-white">🔑 Sign In</button></div>`;
+          document.getElementById("btn-verdicts-signin")?.addEventListener("click", () => openAuthGate("login"));
+          return;
         }
+        if (note) note.textContent = `Private inbox for ${currentUser} — other users cannot view these verdicts.`;
+        const items = verdictFilterMode === "sent" ? sent : received;
+        if (!items.length) { list.innerHTML = `<p class="text-xs text-[#6c5560] col-span-full">${verdictFilterMode === "sent" ? `You haven't stamped any verdicts as ${escapeHTML(currentUser)} yet.` : `No private verdicts stamped on ${escapeHTML(currentUser)} yet.`}</p>`; return; }
+        list.innerHTML = items.map((pt) => `<div class="zine-card-soft p-3.5 bg-[#fff7f8] space-y-1.5"><div class="flex items-center justify-between gap-2 flex-wrap"><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d]">${escapeHTML(pt.verdict)}</span><span class="font-mono-zine text-[10px] text-[#6c5560]">${verdictFilterMode === "sent" ? `To ${escapeHTML(pt.targetHandle || HOST_USERNAME)}` : `From ${escapeHTML(pt.applicant)}`}</span></div><p class="text-xs sm:text-sm text-[#23171d]">"${escapeHTML(pt.pitch)}"</p></div>`).join("");
       }
 
       function renderHostApprovalsPanel() {
-        syncHostApprovalsBadge();
-        const list = document.getElementById("host-approvals-list");
-        if (!list) return;
+        const panel = document.getElementById("host-approvals-panel"), list = document.getElementById("host-approvals-list"), badge = document.getElementById("host-pending-badge");
+        const all = Array.isArray(state.shoutouts) ? state.shoutouts : [], now = Date.now();
+        const pendingCount = all.filter((s) => (s.status || "pending") === "pending").length;
+        if (badge) badge.textContent = String(pendingCount);
         document.querySelectorAll(".host-approval-filter").forEach((btn) => {
           const active = btn.dataset.approvalFilter === hostApprovalFilter;
           btn.classList.toggle("bg-rose-500", active); btn.classList.toggle("text-white", active); btn.classList.toggle("bg-white", !active); btn.classList.toggle("text-[#23171d]", !active);
         });
-        const now = Date.now();
-        const items = (Array.isArray(state.shoutouts) ? state.shoutouts : []).filter((so) => hostApprovalFilter === "all" ? true : (so.status || "pending") === hostApprovalFilter);
-        if (!items.length) { list.innerHTML = `<p class="text-xs text-[#6c5560] col-span-full">No ${escapeHTML(hostApprovalFilter)} Support shoutouts right now.</p>`; return; }
-        list.innerHTML = items.map((so) => {
-          const amt = formatShoutoutAmount(so.amount), status = so.status || "pending", isLive = status === "approved" && Number(so.expiresAt || 0) > now, autoHrs = computeTipDurationHours(so), autoLabel = formatDurationLabel(autoHrs), selectedHrs = Number(so.durationHours || autoHrs);
-          const badge = isLive ? `<span class="font-mono-zine text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 border border-[#23171d] text-emerald-900">LIVE • ${escapeHTML(formatRemainingSpotlight(so.expiresAt, now))}</span>` : `<span class="font-mono-zine text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 border border-[#23171d] text-rose-700">${escapeHTML(status.toUpperCase())}</span>`;
-          return `<div class="zine-card-soft p-3.5 text-xs space-y-2 bg-white"><div class="flex items-start justify-between gap-2"><div><div class="font-serif-zine text-sm font-bold">${escapeHTML(so.name)}</div><div class="font-mono-zine text-[10px] text-[#523f49]">${escapeHTML(so.tierLabel || "Tip")}${amt ? ` • <strong class="text-rose-700">${escapeHTML(amt)}</strong>` : ""} • <span class="text-emerald-800 font-bold">Auto ${escapeHTML(autoLabel)}</span></div></div>${badge}</div><div class="font-mono-zine text-[10px] text-[#6c5560]">Ref: <strong>${escapeHTML(so.refCode || "—")}</strong></div>${so.message ? `<p class="text-[#23171d]">"${escapeHTML(so.message)}"</p>` : ""}<div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-dashed border-[#23171d]/20"><select data-approval-dur="${escapeHTML(so.id)}" class="approval-dur-select zine-select px-2 py-1 text-[10px] font-mono-zine"><option value="auto" ${!so.durationHours ? "selected" : ""}>Auto (${escapeHTML(autoLabel)})</option><option value="0.5" ${so.durationHours && selectedHrs === 0.5 ? "selected" : ""}>30 mins (₱50)</option><option value="1" ${so.durationHours && selectedHrs === 1 ? "selected" : ""}>1h (₱100)</option><option value="2" ${so.durationHours && selectedHrs === 2 ? "selected" : ""}>2h (₱150)</option><option value="12" ${so.durationHours && selectedHrs === 12 ? "selected" : ""}>12h (₱600)</option><option value="24" ${so.durationHours && selectedHrs === 24 ? "selected" : ""}>24h (₱1000)</option><option value="custom" ${so.durationHours && ![0.5, 1, 2, 12, 24].includes(selectedHrs) ? "selected" : ""}>Custom h</option></select><input type="number" min="0.5" max="72" step="0.5" value="${escapeHTML(![0.5, 1, 2, 12, 24].includes(selectedHrs) ? selectedHrs : 3)}" data-approval-custom-hours="${escapeHTML(so.id)}" class="zine-input w-16 px-2 py-1 text-[10px] font-mono-zine ${so.durationHours && ![0.5, 1, 2, 12, 24].includes(selectedHrs) ? "" : "hidden"}" /><button type="button" data-approve-id="${escapeHTML(so.id)}" class="approval-approve-btn zine-btn px-2.5 py-1 text-[10px] font-bold bg-emerald-200 text-[#23171d]">✓ Approve &amp; Pop</button><button type="button" data-reject-id="${escapeHTML(so.id)}" class="approval-reject-btn zine-btn px-2.5 py-1 text-[10px] font-bold bg-rose-100 text-rose-700">✕ Reject</button></div></div>`;
-        }).join("");
-        list.querySelectorAll(".approval-dur-select").forEach((sel) => sel.addEventListener("change", () => list.querySelector(`input[data-approval-custom-hours="${CSS.escape(sel.dataset.approvalDur)}"]`)?.classList.toggle("hidden", sel.value !== "custom")));
-        list.querySelectorAll(".approval-approve-btn").forEach((btn) => btn.addEventListener("click", () => {
-          const id = btn.dataset.approveId, sel = list.querySelector(`select[data-approval-dur="${CSS.escape(id)}"]`), customInp = list.querySelector(`input[data-approval-custom-hours="${CSS.escape(id)}"]`);
-          const target = state.shoutouts.find((s) => s.id === id);
-          if (!target) return;
-          const autoHrs = computeTipDurationHours(target);
-          const hours = sel?.value === "custom" ? Math.max(0.5, Math.min(72, Number(customInp?.value || autoHrs))) : (sel?.value === "auto" || !sel?.value ? autoHrs : Math.max(0.5, Number(sel.value)));
-          const durLabel = formatDurationLabel(hours);
-          target.status = "approved"; target.durationHours = hours; target.durationLabel = durLabel; target.expiresAt = Date.now() + hours * 3600000;
-          writeLive(KEYS.shoutouts, state.shoutouts); renderShoutouts(); renderPoolShoutoutsStrip(); renderHost();
-          showToast(`Approved ${target.name}'s shoutout for ${durLabel}!`);
-        }));
-        list.querySelectorAll(".approval-reject-btn").forEach((btn) => btn.addEventListener("click", () => {
-          state.shoutouts = state.shoutouts.filter((s) => s.id !== btn.dataset.rejectId);
-          writeLive(KEYS.shoutouts, state.shoutouts); renderShoutouts(); renderPoolShoutoutsStrip(); renderHost(); showToast("Rejected & removed shoutout");
-        }));
-      }
-
-      function renderHostShoutoutSubmissionsPanel() {
-        const panel = document.getElementById("host-shoutout-submissions-panel");
-        if (!panel) return;
-        const all = Array.isArray(state.shoutouts) ? state.shoutouts : [];
-        const now = Date.now();
-        const pending = all.filter((s) => (s.status || "pending") === "pending");
-        const live = all.filter((s) => s.status === "approved" && Number(s.expiresAt || 0) > now);
-
-        panel.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-2.5">
-            <div>
-              <span class="font-mono-zine text-[10px] uppercase font-bold text-rose-600">Support Tab Submissions • Connected → Join Pool Strip</span>
-              <h3 class="font-serif-zine text-xl font-bold">Support Shoutout Submissions (${pending.length} pending • ${live.length} live)</h3>
-              <p class="text-xs text-[#523f49]">Automatic countdown tiers: <strong>₱1000 = 24h</strong>, <strong>₱600 = 12h</strong>, <strong>₱150 = 2h</strong>, <strong>₱100 = 1h</strong>, <strong>₱50 = 30 mins</strong>.</p>
-            </div>
-            <button type="button" id="btn-host-open-approvals-tab" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200 text-[#23171d]">💖 Open Full Approvals Queue</button>
-          </div>
-        ` + (pending.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">` + pending.map((so) => {
-          const amt = formatShoutoutAmount(so.amount);
-          const autoHrs = computeTipDurationHours(so);
-          const autoLabel = formatDurationLabel(autoHrs);
-          return `
-            <div class="zine-card-soft p-3.5 bg-white text-xs space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="font-serif-zine text-sm font-bold">${escapeHTML(so.name)}</div>
-                  <div class="font-mono-zine text-[10px] text-[#523f49]">${escapeHTML(so.tierLabel || "Tip")}${amt ? ` • <strong class="text-rose-700">${escapeHTML(amt)}</strong>` : ""}</div>
-                </div>
-                <span class="font-mono-zine text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-[#23171d] text-emerald-950">⏱️ Auto ${escapeHTML(autoLabel)}</span>
-              </div>
-              <div class="font-mono-zine text-[10px] text-[#6c5560]">Ref: <strong>${escapeHTML(so.refCode || "—")}</strong></div>
-              ${so.message ? `<p class="text-[#23171d]">"${escapeHTML(so.message)}"</p>` : ""}
-              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-dashed border-[#23171d]/20">
-                <button type="button" data-sub-approve="${escapeHTML(so.id)}" class="host-sub-approve zine-btn px-2.5 py-1 text-[10px] font-bold bg-emerald-200 text-[#23171d]">✓ Approve &amp; Start ${escapeHTML(autoLabel)} Timer</button>
-                <button type="button" data-sub-reject="${escapeHTML(so.id)}" class="host-sub-reject zine-btn px-2.5 py-1 text-[10px] font-bold bg-rose-100 text-rose-700">✕ Reject</button>
-              </div>
-            </div>
-          `;
-        }).join("") + `</div>` : '<p class="text-xs text-[#6c5560]">No pending Support shoutout submissions right now.</p>');
-
-        panel.querySelector("#btn-host-open-approvals-tab")?.addEventListener("click", () => {
-          hostApprovalFilter = "pending";
-          setHostSubtab("approvals");
+        if (!panel || !list) return;
+        panel.classList.toggle("hidden", hostActiveSubtab !== "approvals");
+        const filtered = all.filter((s) => {
+          const st = s.status || "pending", isLive = st === "approved" && (!s.expiresAt || Number(s.expiresAt) > now);
+          if (hostApprovalFilter === "pending") return st === "pending";
+          if (hostApprovalFilter === "approved") return isLive;
+          return true;
         });
-        panel.querySelectorAll(".host-sub-approve").forEach((btn) => btn.addEventListener("click", () => {
-          const target = state.shoutouts.find((s) => s.id === btn.dataset.subApprove);
-          if (!target) return;
-          const hours = computeTipDurationHours(target);
-          const durLabel = formatDurationLabel(hours);
-          target.status = "approved";
-          target.durationHours = hours;
-          target.durationLabel = durLabel;
-          target.expiresAt = Date.now() + hours * 3600000;
-          writeLive(KEYS.shoutouts, state.shoutouts);
-          renderShoutouts();
-          renderPoolShoutoutsStrip();
-          renderHost();
-          showToast(`Approved ${target.name} — live in Join Pool for ${durLabel}!`);
+        if (!filtered.length) { list.innerHTML = '<p class="text-xs text-[#6c5560] col-span-full">No shoutouts in this filter.</p>'; return; }
+        list.innerHTML = filtered.map((s) => {
+          const st = s.status || "pending", isLive = st === "approved" && (!s.expiresAt || Number(s.expiresAt) > now), dur = Number(s.durationHours) || 1;
+          return `<div class="zine-card-soft p-3.5 bg-[#fff7f8] space-y-2.5 text-xs"><div class="flex items-start justify-between gap-2"><div><strong class="font-serif-zine text-sm">${escapeHTML(s.name)}</strong><div class="font-mono-zine text-[10px] text-[#523f49]">${escapeHTML(s.tierLabel || "Supporter")}${s.amount ? ` • ₱${escapeHTML(s.amount)}` : ""} • Ref: <strong>${escapeHTML(s.refCode || "—")}</strong></div></div><span class="font-mono-zine text-[9px] font-bold px-2 py-0.5 rounded-full border border-[#23171d] ${isLive ? "bg-emerald-100 text-emerald-950" : st === "rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-900"}">${isLive ? `LIVE • ${formatRemainingCountdown(s.expiresAt, now)}` : st.toUpperCase()}</span></div>${s.message ? `<p class="text-[#23171d] bg-white border border-[#23171d]/20 rounded-lg p-2">"${escapeHTML(s.message)}"</p>` : ""}<div class="flex flex-wrap items-center gap-1.5 pt-1"><select data-so-dur-id="${escapeHTML(s.id)}" class="host-so-dur zine-select px-2 py-1 text-[10px] font-mono-zine"><option value="0.5" ${dur === 0.5 ? "selected" : ""}>30m</option><option value="1" ${dur === 1 ? "selected" : ""}>1h</option><option value="2" ${dur === 2 ? "selected" : ""}>2h</option><option value="6" ${dur === 6 ? "selected" : ""}>6h</option><option value="12" ${dur === 12 ? "selected" : ""}>12h</option><option value="24" ${dur === 24 ? "selected" : ""}>24h</option></select><button type="button" data-so-approve-id="${escapeHTML(s.id)}" class="host-so-approve zine-btn px-2.5 py-1 text-[10px] font-bold bg-emerald-200 text-emerald-950">✓ Approve</button><button type="button" data-so-reject-id="${escapeHTML(s.id)}" class="host-so-reject zine-btn px-2.5 py-1 text-[10px] font-bold bg-amber-100 text-[#23171d]">✕ Reject</button><button type="button" data-so-del-id="${escapeHTML(s.id)}" class="host-so-del zine-btn px-2 py-1 text-[10px] font-bold bg-rose-100 text-rose-700 ml-auto">Delete</button></div></div>`;
+        }).join("");
+        list.querySelectorAll(".host-so-approve").forEach((btn) => btn.addEventListener("click", () => {
+          const id = btn.dataset.soApproveId, sel = list.querySelector(`.host-so-dur[data-so-dur-id="${id}"]`), hrs = Math.max(0.5, Number(sel?.value || 1) || 1);
+          const item = state.shoutouts.find((x) => x.id === id);
+          if (!item) return;
+          item.status = "approved"; item.durationHours = hrs; item.durationLabel = hrs < 1 ? `${Math.round(hrs * 60)}m` : `${hrs}h`; item.expiresAt = Date.now() + hrs * 3600 * 1000;
+          writeLive(KEYS.shoutouts, state.shoutouts); renderShoutouts(); renderPoolShoutoutsStrip(); renderHost(); showToast(`Approved ${item.name} for ${item.durationLabel}!`);
         }));
-        panel.querySelectorAll(".host-sub-reject").forEach((btn) => btn.addEventListener("click", () => {
-          state.shoutouts = state.shoutouts.filter((s) => s.id !== btn.dataset.subReject);
-          writeLive(KEYS.shoutouts, state.shoutouts);
-          renderShoutouts();
-          renderPoolShoutoutsStrip();
-          renderHost();
-          showToast("Rejected & removed shoutout submission.");
+        list.querySelectorAll(".host-so-reject").forEach((btn) => btn.addEventListener("click", () => {
+          const item = state.shoutouts.find((x) => x.id === btn.dataset.soRejectId);
+          if (!item) return;
+          item.status = "rejected"; item.expiresAt = 0;
+          writeLive(KEYS.shoutouts, state.shoutouts); renderShoutouts(); renderPoolShoutoutsStrip(); renderHost(); showToast("Shoutout rejected.");
+        }));
+        list.querySelectorAll(".host-so-del").forEach((btn) => btn.addEventListener("click", () => {
+          state.shoutouts = state.shoutouts.filter((x) => x.id !== btn.dataset.soDelId);
+          writeLive(KEYS.shoutouts, state.shoutouts); renderShoutouts(); renderPoolShoutoutsStrip(); renderHost(); showToast("Shoutout removed.");
         }));
       }
 
       function renderHostPreviewRequestsPanel() {
-        const panel = document.getElementById("host-preview-requests-panel");
+        const panel = document.getElementById("host-preview-requests-panel"), badge = document.getElementById("host-previews-pending-badge");
+        const reqs = Array.isArray(state.previewRequests) ? state.previewRequests : [], now = Date.now();
+        const pendingCount = reqs.filter((r) => (r.status || "pending") === "pending").length;
+        if (badge) badge.textContent = String(pendingCount);
         if (!panel) return;
-        const items = Array.isArray(state.previewRequests) ? state.previewRequests : [];
-        const now = Date.now();
-        const pendingCount = items.filter((r) => (r.status || "pending") === "pending").length;
-        const activeCount = getApprovedLivePreviews(now).length;
-        const currentSpotlightLabel = state.activeSpotlight?.card?.handle
-          ? `${state.activeSpotlight.card.handle} (${state.activeSpotlight.isHostPinned ? "Pinned ∞" : "Timed Spotlight"})`
-          : `${(state.dateYouCard?.handle || "@lowkeyhost")} (Default)`;
-        panel.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-2.5">
-            <div>
-              <span class="font-mono-zine text-[10px] uppercase font-bold text-rose-600">Would I Date You? Queue • Connected</span>
-              <h3 class="font-serif-zine text-xl font-bold">Paid Live Preview Requests (${pendingCount} pending • ${activeCount} live)</h3>
-              <p class="font-mono-zine text-[10px] text-[#523f49]">Approving pushes into <strong>Approved Live Previews Lineup</strong> (${activeCount} timed live) • Active: <strong>${escapeHTML(currentSpotlightLabel)}</strong></p>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" id="btn-host-open-dateyou" class="zine-btn px-3 py-1 text-[10px] font-bold bg-amber-200 text-[#23171d]">💌 View in Would I Date You?</button>
-              <button type="button" id="btn-host-clear-expired-previews" class="zine-btn px-3 py-1 text-[10px] font-bold bg-white text-[#23171d]">🧹 Clear Expired</button>
-            </div>
-          </div>
-        ` + (items.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">` + items.map((req) => {
-          const st = req.status || "pending";
-          const isLive = st === "approved" && Number(req.expiresAt || 0) > Date.now();
-          const selectStatus = isLive ? "approved" : (st === "rejected" ? "rejected" : "pending");
-          const badgeClass = isLive ? "bg-emerald-100 text-emerald-900" : st === "rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-900";
-          return `
-            <div class="zine-card-soft p-3.5 bg-white text-xs space-y-2 relative">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="font-serif-zine text-sm font-bold">${escapeHTML(req.handle)}</div>
-                  <div class="font-mono-zine text-[10px] text-rose-700 font-bold">₱${escapeHTML(req.amount)} • ${escapeHTML(req.paymentMethod)} • Ref: ${escapeHTML(req.refCode)}</div>
-                </div>
-                <select
-                  aria-label="Preview request status for ${escapeHTML(req.handle)}"
-                  data-preview-status-id="${escapeHTML(req.id)}"
-                  class="host-preview-status-select zine-select px-2 py-1 text-[10px] font-mono-zine font-bold rounded-lg shrink-0 ${badgeClass}"
-                >
-                  <option value="pending" ${selectStatus === "pending" ? "selected" : ""}>⏳ PENDING</option>
-                  <option value="approved" ${selectStatus === "approved" ? "selected" : ""}>✅ APPROVED${isLive ? ` • ${escapeHTML(formatRemainingCountdown(req.expiresAt))}` : ""}</option>
-                  <option value="rejected" ${selectStatus === "rejected" ? "selected" : ""}>✕ REJECTED</option>
-                </select>
-              </div>
-              <div class="text-[#523f49]">Vibe: <strong>${escapeHTML(req.vibe)}</strong> • Age: ${escapeHTML(req.age)} • ${escapeHTML(req.orientation)} • ${escapeHTML(req.type)} • ${escapeHTML(req.location)}</div>
-              <div class="text-[#523f49]">Ideal date: ${escapeHTML(req.idealDate)} • Love lang: ${escapeHTML(req.loveLanguage)}</div>
-              <p class="text-[#23171d]">"${escapeHTML(req.about)}"</p>
-              <div class="flex flex-wrap gap-1.5 pt-1 border-t border-dashed border-[#23171d]/20">
-                <button type="button" data-preview-approve="${escapeHTML(req.id)}" class="host-preview-approve zine-btn px-2.5 py-1 text-[10px] font-bold bg-emerald-200 text-[#23171d]">✓ Approve &amp; Go Live</button>
-                <button type="button" data-preview-boost="${escapeHTML(req.id)}" class="host-preview-boost zine-btn px-2.5 py-1 text-[10px] font-bold bg-amber-200 text-[#23171d]">+1h Timer</button>
-                <button type="button" data-preview-expire="${escapeHTML(req.id)}" class="host-preview-expire zine-btn px-2.5 py-1 text-[10px] font-bold bg-white text-[#23171d]">⏹ End Now</button>
-                <button type="button" data-preview-reject="${escapeHTML(req.id)}" class="host-preview-reject zine-btn px-2.5 py-1 text-[10px] font-bold bg-rose-100 text-rose-700">✕ Reject</button>
-              </div>
-            </div>
-          `;
-        }).join("") + `</div>` : '<p class="text-xs text-[#6c5560]">No paid live-preview requests submitted yet.</p>');
-
-        if (!panel.dataset.statusChangeBound) {
-          panel.dataset.statusChangeBound = "1";
-          panel.addEventListener("change", (event) => {
-            const target = event.target;
-            if (!(target instanceof HTMLSelectElement) || !target.classList.contains("host-preview-status-select")) return;
-            const reqId = target.dataset.previewStatusId || "";
-            const req = state.previewRequests.find((r) => r.id === reqId);
-            if (!req) return;
-            const nextStatus = target.value;
-            try {
-              if (nextStatus === "approved") {
-                const hours = Math.max(1, Number(req.hours || 1));
-                const expiresAt = Date.now() + hours * 3600000;
-                req.status = "approved";
-                req.expiresAt = expiresAt;
-                state.activeSpotlight = {
-                  requestId: req.id,
-                  hours,
-                  expiresAt,
-                  card: {
-                    ...DEFAULT_DATEYOU_CARD,
-                    handle: req.handle,
-                    badge: `Paid Spotlight • ${req.vibe}`,
-                    vibe: req.vibe,
-                    age: req.age,
-                    orientation: req.orientation,
-                    type: req.type,
-                    location: req.location,
-                    idealDate: req.idealDate,
-                    loveLanguage: req.loveLanguage,
-                    about: req.about
-                  }
-                };
-                writeLive("cupid_live_active_spotlight", state.activeSpotlight);
-                showToast(`${req.handle} set to APPROVED (${hours}h live).`);
-              } else if (nextStatus === "rejected") {
-                req.status = "rejected";
-                req.expiresAt = 0;
-                if (state.activeSpotlight?.requestId === req.id) {
-                  state.activeSpotlight = null;
-                  deleteLive("cupid_live_active_spotlight");
-                }
-                showToast(`${req.handle} set to REJECTED.`);
-              } else {
-                req.status = "pending";
-                req.expiresAt = 0;
-                if (state.activeSpotlight?.requestId === req.id) {
-                  state.activeSpotlight = null;
-                  deleteLive("cupid_live_active_spotlight");
-                }
-                showToast(`${req.handle} set to PENDING.`);
-              }
-              writeLive(KEYS.previewRequests, state.previewRequests);
-              renderPreviewRequestsStatus();
-              renderDateYouCard();
-              renderHost();
-            } catch (_) {
-              showToast("Could not update preview request status.");
-            }
-          });
-        }
-
-        panel.querySelector("#btn-host-open-dateyou")?.addEventListener("click", () => {
-          renderDateYouCard();
-          setMode("dateyou");
-        });
-
-        panel.querySelector("#btn-host-clear-expired-previews")?.addEventListener("click", () => {
-          const now = Date.now();
-          state.previewRequests = state.previewRequests.filter((r) => !(r.status === "expired" || (r.status === "approved" && Number(r.expiresAt || 0) <= now)));
-          writeLive(KEYS.previewRequests, state.previewRequests);
-          renderPreviewRequestsStatus();
-          renderDateYouCard();
-          renderHost();
-          showToast("Cleared expired live previews.");
-        });
-
-        panel.querySelectorAll(".host-preview-approve").forEach((btn) => btn.addEventListener("click", () => {
-          const req = state.previewRequests.find((r) => r.id === btn.dataset.previewApprove);
+        panel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Paid Live Preview Requests (${reqs.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d] text-amber-900">Connected → Would I Date You?</span></div>` + (!reqs.length ? '<p class="text-xs text-[#6c5560]">No paid live-preview requests yet.</p>' : `<div class="space-y-2.5">${reqs.map((req) => {
+          const st = req.status || "pending", isLive = st === "approved" && Number(req.expiresAt || 0) > now;
+          return `<div class="zine-card-soft p-3 bg-[#fff7f8] text-xs space-y-2"><div class="flex flex-wrap items-start justify-between gap-2"><div><strong class="font-serif-zine text-sm">${escapeHTML(req.handle)}</strong> <span class="font-mono-zine text-[10px] text-[#523f49]">• ${escapeHTML(req.vibe || "—")} • ₱${escapeHTML(req.amount || MIN_PREVIEW_FEE)} (${escapeHTML(req.hours || 1)}h) • Ref: <strong>${escapeHTML(req.refCode || "—")}</strong></span><div class="text-[11px] text-[#523f49] mt-0.5">${escapeHTML(req.about || "")}</div></div><span class="font-mono-zine text-[9px] font-bold px-2 py-0.5 rounded-full border border-[#23171d] ${isLive ? "bg-emerald-100 text-emerald-950" : st === "rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-900"}">${isLive ? `LIVE • ${formatRemainingCountdown(req.expiresAt, now)}` : st.toUpperCase()}</span></div><div class="flex flex-wrap items-center gap-1.5"><button type="button" data-prev-approve="${escapeHTML(req.id)}" class="host-prev-approve zine-btn px-2.5 py-1 text-[10px] font-bold bg-emerald-200 text-emerald-950">✓ Approve &amp; Go Live</button><button type="button" data-prev-reject="${escapeHTML(req.id)}" class="host-prev-reject zine-btn px-2.5 py-1 text-[10px] font-bold bg-amber-100 text-[#23171d]">✕ Reject</button><button type="button" data-prev-del="${escapeHTML(req.id)}" class="host-prev-del zine-btn px-2 py-1 text-[10px] font-bold bg-rose-100 text-rose-700 ml-auto">Delete</button></div></div>`;
+        }).join("")}</div>`);
+        panel.querySelectorAll(".host-prev-approve").forEach((btn) => btn.addEventListener("click", () => {
+          const req = state.previewRequests.find((r) => r.id === btn.dataset.prevApprove);
           if (!req) return;
-          const hours = Math.max(1, Number(req.hours || 1));
-          const expiresAt = Date.now() + hours * 3600000;
-          req.status = "approved";
-          req.expiresAt = expiresAt;
-          const spotlightCard = {
-            ...DEFAULT_DATEYOU_CARD,
-            handle: req.handle,
-            badge: `Paid Spotlight • ${req.vibe}`,
-            vibe: req.vibe,
-            age: req.age,
-            orientation: req.orientation,
-            type: req.type,
-            location: req.location,
-            idealDate: req.idealDate,
-            loveLanguage: req.loveLanguage,
-            about: req.about
-          };
-          state.activeSpotlight = {
-            requestId: req.id,
-            hours,
-            expiresAt,
-            card: spotlightCard
-          };
-          writeLive(KEYS.previewRequests, state.previewRequests);
-          writeLive("cupid_live_active_spotlight", state.activeSpotlight);
-          renderDateYouCard();
-          renderPreviewRequestsStatus();
-          renderHost();
-          showToast(`${req.handle} is now LIVE in Would I Date You? for ${hours}h!`);
-          playChime("match");
-          setMode("dateyou");
+          const hrs = Math.max(0.5, Number(req.hours) || 1), expiresAt = Date.now() + hrs * 3600 * 1000;
+          req.status = "approved"; req.expiresAt = expiresAt;
+          state.activeSpotlight = { requestId: req.id, hours: hrs, expiresAt, card: { ...DEFAULT_DATEYOU_CARD, handle: req.handle, badge: `Paid Spotlight • ${req.vibe}`, vibe: req.vibe, age: req.age, agePref: req.agePref, orientation: req.orientation, type: req.type, career: req.career, location: req.location, idealDate: req.idealDate, loveLanguage: req.loveLanguage, ldr: req.ldr, hobbies: req.hobbies, about: req.about, dealbreaker: req.dealbreaker } };
+          writeLive(KEYS.previewRequests, state.previewRequests); writeLive("cupid_live_active_spotlight", state.activeSpotlight);
+          renderDateYouCard(); renderPreviewRequestsStatus(); renderHost(); showToast(`Approved ${req.handle} for ${hrs}h live preview!`);
         }));
-
-        panel.querySelectorAll(".host-preview-boost").forEach((btn) => btn.addEventListener("click", () => {
-          const req = state.previewRequests.find((r) => r.id === btn.dataset.previewBoost);
+        panel.querySelectorAll(".host-prev-reject").forEach((btn) => btn.addEventListener("click", () => {
+          const req = state.previewRequests.find((r) => r.id === btn.dataset.prevReject);
           if (!req) return;
-          const base = Math.max(Date.now(), Number(req.expiresAt || 0));
-          req.status = "approved";
-          req.expiresAt = base + 3600000;
-          if (state.activeSpotlight?.requestId === req.id) {
-            state.activeSpotlight.expiresAt = req.expiresAt;
-            writeLive("cupid_live_active_spotlight", state.activeSpotlight);
-          }
-          writeLive(KEYS.previewRequests, state.previewRequests);
-          renderDateYouCard();
-          renderPreviewRequestsStatus();
-          renderHost();
-          showToast(`Added +1h to ${req.handle}'s live preview.`);
+          req.status = "rejected"; req.expiresAt = 0;
+          if (state.activeSpotlight?.requestId === req.id) { state.activeSpotlight = null; deleteLive("cupid_live_active_spotlight"); }
+          writeLive(KEYS.previewRequests, state.previewRequests); renderDateYouCard(); renderPreviewRequestsStatus(); renderHost(); showToast("Preview request rejected.");
         }));
-
-        panel.querySelectorAll(".host-preview-expire").forEach((btn) => btn.addEventListener("click", () => {
-          const req = state.previewRequests.find((r) => r.id === btn.dataset.previewExpire);
-          if (!req) return;
-          req.status = "expired";
-          req.expiresAt = Date.now();
-          if (state.activeSpotlight?.requestId === req.id) {
-            state.activeSpotlight = null;
-            deleteLive("cupid_live_active_spotlight");
-          }
-          writeLive(KEYS.previewRequests, state.previewRequests);
-          renderDateYouCard();
-          renderPreviewRequestsStatus();
-          renderHost();
-          showToast(`Ended ${req.handle}'s live preview.`);
-        }));
-
-        panel.querySelectorAll(".host-preview-reject").forEach((btn) => btn.addEventListener("click", () => {
-          const req = state.previewRequests.find((r) => r.id === btn.dataset.previewReject);
-          if (!req) return;
-          req.status = "rejected";
-          writeLive(KEYS.previewRequests, state.previewRequests);
-          renderPreviewRequestsStatus();
-          renderHost();
-          showToast(`Rejected ${req.handle}'s preview request.`);
+        panel.querySelectorAll(".host-prev-del").forEach((btn) => btn.addEventListener("click", () => {
+          const id = btn.dataset.prevDel;
+          state.previewRequests = state.previewRequests.filter((r) => r.id !== id);
+          if (state.activeSpotlight?.requestId === id) { state.activeSpotlight = null; deleteLive("cupid_live_active_spotlight"); }
+          writeLive(KEYS.previewRequests, state.previewRequests); renderDateYouCard(); renderPreviewRequestsStatus(); renderHost(); showToast("Preview request deleted.");
         }));
       }
 
       function renderHostDateYouControlsPanel() {
         const panel = document.getElementById("host-dateyou-controls-panel");
         if (!panel) return;
-        const activePreviews = getApprovedLivePreviews();
-        const hostCard = { ...DEFAULT_DATEYOU_CARD, ...(state.dateYouCard || {}) };
-        const targets = [hostCard.handle || "@lowkeyhost", ...activePreviews.map((r) => r.handle)];
-
-        panel.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-2.5">
-            <div>
-              <span class="font-mono-zine text-[10px] uppercase font-bold text-rose-600">Live Spotlight Tools</span>
-              <h3 class="font-serif-zine text-xl font-bold">Would I Date You? Host Controls</h3>
-            </div>
-            <button type="button" id="btn-host-pin-lowkey" class="zine-btn px-3 py-1.5 text-xs font-bold bg-amber-200 text-[#23171d]">📌 Pin ${escapeHTML(hostCard.handle || "@lowkeyhost")} to Live Preview</button>
-          </div>
-          <form id="host-quick-verdict-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
-            <select id="host-verdict-target" class="zine-select px-3 py-2 font-mono-zine">
-              ${targets.map((h) => `<option value="${escapeHTML(h)}">${escapeHTML(h)}</option>`).join("")}
-            </select>
-            <select id="host-verdict-stamp" class="zine-select px-3 py-2 font-mono-zine">
-              <option value="APPROVED">✅ APPROVED</option>
-              <option value="CHAOTIC YES">🔥 CHAOTIC YES</option>
-              <option value="FRIENDS ONLY">☕ FRIENDS ONLY</option>
-              <option value="NICE TRY">🧊 NICE TRY</option>
-            </select>
-            <input id="host-verdict-note" type="text" required maxlength="200" placeholder="Host verdict note..." class="zine-input px-3 py-2" />
-            <button type="submit" class="zine-btn px-3 py-2 font-bold bg-rose-500 text-white">🎟️ Stamp as Host</button>
-          </form>
-        `;
-
-        panel.querySelector("#btn-host-pin-lowkey")?.addEventListener("click", () => {
-          state.activeSpotlight = { requestId: "__host_pinned__", isHostPinned: true, card: hostCard };
-          writeLive("cupid_live_active_spotlight", state.activeSpotlight);
-          renderDateYouCard();
-          showToast(`Pinned ${hostCard.handle} to Live Preview.`);
-        });
-
-        panel.querySelector("#host-quick-verdict-form")?.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const targetHandle = normalizeUsername(document.getElementById("host-verdict-target")?.value || hostCard.handle) || "@lowkeyhost";
-          const verdict = String(document.getElementById("host-verdict-stamp")?.value || "APPROVED");
-          const pitch = String(document.getElementById("host-verdict-note")?.value || "").trim();
-          if (!pitch) return;
-          state.pitches.unshift({
-            id: "pt_" + Date.now(),
-            targetHandle,
-            applicant: "@lowkeyhost",
-            verdict,
-            pitch
-          });
-          writeLive(KEYS.pitches, state.pitches);
-          document.getElementById("host-verdict-note").value = "";
-          renderApprovedPreviewsLineup(getApprovedLivePreviews());
-          renderVerdictsTab();
-          renderHost();
-          showToast(`Stamped ${verdict} on ${targetHandle} (private).`);
-          playChime("click");
-        });
+        const activePreviews = getApprovedLivePreviews(), card = { ...DEFAULT_DATEYOU_CARD, ...(state.dateYouCard || {}) }, activeId = state.activeSpotlight?.requestId || "";
+        panel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-2.5"><div><span class="font-mono-zine text-[10px] uppercase font-bold text-rose-600">Spotlight &amp; Lineup Switcher</span><h3 class="font-serif-zine text-xl font-bold">Would I Date You? Controls</h3></div><button type="button" id="host-clear-spotlight-btn" class="zine-btn px-3 py-1 text-xs font-bold bg-white text-[#23171d]">↺ Return to Host Default</button></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"><div class="zine-card-soft p-3 bg-[#fff7f8] space-y-1"><div class="font-mono-zine text-[10px] font-bold uppercase text-rose-700">Pinned Host Entry</div><div class="font-serif-zine text-sm font-bold">${escapeHTML(card.handle)} • ${escapeHTML(card.badge)}</div><div class="text-[11px] text-[#523f49]">${escapeHTML(card.vibe)} • ${escapeHTML(card.location)} • 🗓️ ${escapeHTML(card.idealDate)}</div></div><div class="zine-card-soft p-3 bg-[#fff7f8] space-y-1.5"><div class="font-mono-zine text-[10px] font-bold uppercase text-rose-700">Active Approved Previews (${activePreviews.length})</div>${activePreviews.length ? activePreviews.map((req) => `<div class="flex items-center justify-between gap-2 bg-white border border-[#23171d]/30 rounded-lg px-2.5 py-1.5"><span class="font-mono-zine text-[10px] font-bold truncate">${escapeHTML(req.handle)} (${escapeHTML(formatRemainingCountdown(req.expiresAt))})</span><div class="flex items-center gap-1 shrink-0"><button type="button" data-focus-req="${escapeHTML(req.id)}" class="host-focus-preview-btn zine-btn px-2 py-0.5 text-[10px] font-bold ${activeId === req.id ? "bg-rose-500 text-white" : "bg-amber-100 text-[#23171d]"}">${activeId === req.id ? "Active" : "Focus"}</button><button type="button" data-expire-req="${escapeHTML(req.id)}" class="host-expire-preview-btn zine-btn px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700">End</button></div></div>`).join("") : '<p class="text-[11px] text-[#6c5560]">No paid previews currently live.</p>'}</div></div>`;
+        panel.querySelector("#host-clear-spotlight-btn")?.addEventListener("click", () => { state.activeSpotlight = null; deleteLive("cupid_live_active_spotlight"); renderDateYouCard(); renderHostDateYouControlsPanel(); showToast("Returned to Host Default preview."); });
+        panel.querySelectorAll(".host-focus-preview-btn").forEach((btn) => btn.addEventListener("click", () => {
+          const req = activePreviews.find((r) => r.id === btn.dataset.focusReq);
+          if (!req) return;
+          state.activeSpotlight = { requestId: req.id, hours: req.hours || 1, expiresAt: req.expiresAt, card: { ...DEFAULT_DATEYOU_CARD, handle: req.handle, badge: `Paid Spotlight • ${req.vibe}`, vibe: req.vibe, age: req.age, agePref: req.agePref, orientation: req.orientation, type: req.type, career: req.career, location: req.location, idealDate: req.idealDate, loveLanguage: req.loveLanguage, ldr: req.ldr, hobbies: req.hobbies, about: req.about, dealbreaker: req.dealbreaker } };
+          writeLive("cupid_live_active_spotlight", state.activeSpotlight); renderDateYouCard(); renderHostDateYouControlsPanel(); showToast(`Focused ${req.handle} in live preview.`);
+        }));
+        panel.querySelectorAll(".host-expire-preview-btn").forEach((btn) => btn.addEventListener("click", () => {
+          const req = activePreviews.find((r) => r.id === btn.dataset.expireReq);
+          if (!req) return;
+          req.status = "expired"; req.expiresAt = 0;
+          if (state.activeSpotlight?.requestId === req.id) { state.activeSpotlight = null; deleteLive("cupid_live_active_spotlight"); }
+          writeLive(KEYS.previewRequests, state.previewRequests); renderDateYouCard(); renderPreviewRequestsStatus(); renderHost(); showToast(`Ended live preview for ${req.handle}.`);
+        }));
       }
 
       function renderHost() {
-        if (!isHostAccount()) {
-          state.unlocked = false;
-          syncHostTabVisibility();
-          return;
-        }
-        document.getElementById("host-gate")?.classList.toggle("hidden", state.unlocked);
-        document.getElementById("host-workspace")?.classList.toggle("hidden", !state.unlocked);
-        if (!state.unlocked) return;
-        document.getElementById("host-approvals-panel")?.classList.toggle("hidden", hostActiveSubtab !== "approvals");
-        document.getElementById("host-overview-panels")?.classList.toggle("hidden", hostActiveSubtab !== "overview");
-        document.getElementById("btn-host-exit-demo")?.classList.toggle("hidden", !isDemoModeActive);
-        populateDateYouEditor(); syncHostApprovalsBadge();
+        const isHost = isHostAccount();
+        document.getElementById("host-gate")?.classList.toggle("hidden", !isHost || state.unlocked);
+        document.getElementById("host-workspace")?.classList.toggle("hidden", !isHost || !state.unlocked);
+        if (!isHost || !state.unlocked) return;
+
+        const dmMap = getDateYouDMMap(), dmSessions = Object.values(dmMap), totalDMs = dmSessions.reduce((sum, s) => sum + (Array.isArray(s.messages) ? s.messages.length : 0), 0);
+        const reports = readLive(KEYS.safetyReports, []), blockedPairs = readLive(KEYS.blockedPairs, []);
         document.getElementById("host-stat-profiles").textContent = String(state.profiles.length);
         document.getElementById("host-stat-matches").textContent = String(state.matches.length);
         document.getElementById("host-stat-pitches").textContent = String(state.pitches.length);
         document.getElementById("host-stat-suggestions").textContent = String(state.suggestions.length);
-        const previewsCount = Array.isArray(state.previewRequests) ? state.previewRequests.length : 0;
-        const shoutoutsCount = Array.isArray(state.shoutouts) ? state.shoutouts.length : 0;
-        const dmThreadsCount = Object.values(getDateYouDMMap() || {}).filter((t) => t?.messages?.length).length;
-        const reportsCount = Array.isArray(readLive(KEYS.safetyReports, [])) ? readLive(KEYS.safetyReports, []).length : 0;
-        const blockedCount = Array.isArray(readLive(KEYS.blockedPairs, [])) ? readLive(KEYS.blockedPairs, []).length : 0;
-        const setStat = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
-        setStat("host-stat-previews", previewsCount);
-        setStat("host-stat-shoutouts", shoutoutsCount);
-        setStat("host-stat-dms", dmThreadsCount);
-        setStat("host-stat-reports", reportsCount);
-        setStat("host-stat-blocked", blockedCount);
+        document.getElementById("host-stat-previews").textContent = String(state.previewRequests.length);
+        document.getElementById("host-stat-shoutouts").textContent = String(state.shoutouts.length);
+        document.getElementById("host-stat-dms").textContent = String(totalDMs);
+        document.getElementById("host-stat-reports").textContent = String(Array.isArray(reports) ? reports.length : 0);
+        document.getElementById("host-stat-blocked").textContent = String(Array.isArray(blockedPairs) ? blockedPairs.length : 0);
+        document.getElementById("btn-host-exit-demo")?.classList.toggle("hidden", !isDemoModeActive);
+        document.querySelectorAll(".host-subtab-btn").forEach((btn) => {
+          const active = btn.dataset.hostSubtab === hostActiveSubtab;
+          btn.classList.toggle("bg-[#23171d]", active); btn.classList.toggle("text-white", active); btn.classList.toggle("bg-white", !active); btn.classList.toggle("text-[#23171d]", !active);
+        });
+        document.getElementById("host-overview-panels")?.classList.toggle("hidden", hostActiveSubtab !== "overview");
 
-        const pairA = document.getElementById("host-pair-a"), pairB = document.getElementById("host-pair-b");
-        if (pairA && pairB) {
-          const prevA = pairA.value, prevB = pairB.value;
-          const filterProfiles = (q) => {
-            const query = String(q || "").trim().toLowerCase();
-            if (!query) return state.profiles;
-            return state.profiles.filter((p) =>
-              [p.handle, p.vibe, p.orientation, p.location, p.type].join(" ").toLowerCase().includes(query)
-            );
-          };
-          const listA = filterProfiles(hostPairQueryA);
-          const listB = filterProfiles(hostPairQueryB);
-          const toOpts = (items, emptyLabel) =>
-            items.length
-              ? items.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.avatar)} ${escapeHTML(p.handle)} • ${escapeHTML(p.vibe || "—")}</option>`).join("")
-              : `<option value="">${escapeHTML(emptyLabel)}</option>`;
-
-          pairA.innerHTML = toOpts(listA, state.profiles.length ? "No matching User A" : "No entries");
-          pairB.innerHTML = toOpts(listB, state.profiles.length ? "No matching User B" : "No entries");
-
-          if (listA.some((p) => p.id === prevA)) pairA.value = prevA;
-          if (listB.some((p) => p.id === prevB)) pairB.value = prevB;
-          if (!pairB.value && listB.length > 1) {
-            pairB.selectedIndex = listB[0]?.id === pairA.value ? 1 : 0;
-          }
-        }
+        populateDateYouEditor(); renderHostApprovalsPanel(); renderHostPreviewRequestsPanel(); renderHostDateYouControlsPanel();
 
         const codesPanel = document.getElementById("host-match-codes-panel");
         if (codesPanel) {
-          codesPanel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Unique Match Codes</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">Connected → Chat Tab &amp; Matches</span></div>` + (state.matches.length ? state.matches.map((m) => `<div class="zine-card-soft p-3 text-xs flex flex-wrap items-center justify-between gap-2"><div><div class="font-serif-zine font-bold">${escapeHTML(m.aAvatar)} ${escapeHTML(m.aHandle)} × ${escapeHTML(m.bAvatar)} ${escapeHTML(m.bHandle)}</div><div class="font-mono-zine text-[10px] text-[#6c5560]">Code: <strong class="text-rose-600">${escapeHTML(m.matchCode || "—")}</strong> • ${getChatThread(m.id).length} msgs</div></div><div class="flex items-center gap-1.5"><button type="button" data-host-copy="${escapeHTML(m.matchCode || "")}" class="host-copy-code zine-btn px-2.5 py-1 text-[10px] font-bold bg-amber-200">📋 Copy</button><button type="button" data-host-chat="${escapeHTML(m.id)}" class="host-open-chat zine-btn px-2.5 py-1 text-[10px] font-bold bg-rose-500 text-white">💬 Chat</button></div></div>`).join("") : '<p class="text-xs text-[#6c5560]">No active match codes yet.</p>');
-          codesPanel.querySelectorAll(".host-copy-code").forEach((btn) => btn.addEventListener("click", () => copyText(btn.dataset.hostCopy || "", `Copied ${btn.dataset.hostCopy}`)));
-          codesPanel.querySelectorAll(".host-open-chat").forEach((btn) => btn.addEventListener("click", () => { unlockedChatMatchIds.add(btn.dataset.hostChat || ""); chatTabMatchId = btn.dataset.hostChat || ""; setMode("chat"); }));
+          codesPanel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Match Codes (${state.matches.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">Connected → Chat</span></div>` + (!state.matches.length ? '<p class="text-xs text-[#6c5560]">No matches yet.</p>' : `<div class="space-y-2">${state.matches.map((m) => `<div class="zine-card-soft p-2.5 text-xs flex flex-wrap items-center justify-between gap-2"><div><strong>${escapeHTML(m.aHandle)} × ${escapeHTML(m.bHandle)}</strong> <span class="font-mono-zine text-[10px] text-[#6c5560]">(${escapeHTML(m.score ?? MATCH_THRESHOLD)}%)</span></div><div class="flex items-center gap-1.5"><span class="font-mono-zine font-bold px-2 py-0.5 rounded bg-white border border-[#23171d] text-rose-600">${escapeHTML(m.matchCode || "—")}</span><button type="button" data-copy-code="${escapeHTML(m.matchCode || "")}" class="host-copy-code zine-btn px-2 py-0.5 text-[10px] font-bold bg-white">Copy</button><button type="button" data-open-room="${escapeHTML(m.id)}" class="host-open-room zine-btn px-2 py-0.5 text-[10px] font-bold bg-rose-500 text-white">Chat</button></div></div>`).join("")}</div>`);
+          codesPanel.querySelectorAll(".host-copy-code").forEach((btn) => btn.addEventListener("click", () => copyText(btn.dataset.copyCode, `Copied ${btn.dataset.copyCode}`)));
+          codesPanel.querySelectorAll(".host-open-room").forEach((btn) => btn.addEventListener("click", () => { unlockedChatMatchIds.add(btn.dataset.openRoom); deletedChatMatchIds.delete(btn.dataset.openRoom); syncActiveRoomsBadge(); openMatchChat(btn.dataset.openRoom); }));
         }
 
-        renderHostPreviewRequestsPanel();
-        renderHostDateYouControlsPanel();
-
-        const list = document.getElementById("host-profiles-list");
-        if (list) {
-          list.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Live Pool Entries</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">Connected → Join Pool &amp; Auto-Match</span></div>` + (state.profiles.length ? state.profiles.map((p) => `<div class="zine-card-soft p-3 text-xs space-y-2 bg-white"><div class="flex flex-wrap items-center justify-between gap-2"><div><strong>${escapeHTML(p.avatar)} ${escapeHTML(p.handle)}</strong><span class="text-[#6c5560]">• ${escapeHTML(p.vibe || "—")} • ${escapeHTML(p.orientation || "—")} • Age ${escapeHTML(p.age ?? "—")}</span></div><button type="button" data-remove-profile="${escapeHTML(p.id)}" class="host-remove-profile zine-btn px-2.5 py-1 text-[10px] font-bold bg-rose-100 text-rose-700">Remove</button></div></div>`).join("") : '<p class="text-xs text-[#6c5560]">No live entries yet.</p>');
-          list.querySelectorAll(".host-remove-profile").forEach((btn) => btn.addEventListener("click", () => { state.profiles = state.profiles.filter((p) => p.id !== btn.dataset.removeProfile); writeLive(KEYS.profiles, state.profiles); renderAutoMatchCard(findBestPair(state.profiles), false); renderMatches(); renderHost(); }));
+        const selA = document.getElementById("host-pair-a"), selB = document.getElementById("host-pair-b");
+        if (selA && selB) {
+          const prevA = selA.value, prevB = selB.value, qA = hostPairQueryA.trim().toLowerCase(), qB = hostPairQueryB.trim().toLowerCase();
+          const filterProfiles = (q) => !q ? state.profiles : state.profiles.filter((p) => [p.handle, p.vibe, p.location, p.orientation, p.type].join(" ").toLowerCase().includes(q));
+          const listA = filterProfiles(qA), listB = filterProfiles(qB);
+          const buildOpts = (arr) => arr.length ? arr.map((p, i) => `<option value="${escapeHTML(p.id || i)}">${escapeHTML(p.avatar || "🧸")} ${escapeHTML(p.handle)} (${escapeHTML(p.vibe)})</option>`).join("") : '<option value="">No matching entries</option>';
+          selA.innerHTML = buildOpts(listA); selB.innerHTML = buildOpts(listB);
+          if (listA.some((p, i) => String(p.id || i) === prevA)) selA.value = prevA;
+          if (listB.some((p, i) => String(p.id || i) === prevB)) selB.value = prevB;
+          if (selA.options.length > 1 && selA.value === selB.value) selB.selectedIndex = 1;
         }
 
-        const dmPanel = document.getElementById("host-dateyou-dms-panel");
-        if (dmPanel) {
-          const threads = Object.values(getDateYouDMMap() || {}).filter((t) => t?.messages?.length);
-          dmPanel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Private Host DMs (${threads.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d] text-[#23171d]">Connected → Chat with Host</span></div>` + (threads.length ? threads.map((t) => `<div class="zine-card-soft p-3 text-xs space-y-2 bg-white"><div class="font-serif-zine font-bold">${escapeHTML(t.handle || "Guest")}</div><div class="max-h-28 overflow-y-auto space-y-1 zine-card-soft p-2 bg-[#fff7f8]">${t.messages.map((m) => `<div class="text-[11px]"><strong>${escapeHTML(m.sender)}:</strong> ${escapeHTML(m.text)}</div>`).join("")}</div><form data-dm-session="${escapeHTML(t.sessionId)}" class="host-dm-reply-form flex gap-1.5"><input type="text" required maxlength="400" placeholder="Reply privately as Host..." class="zine-input flex-1 px-2.5 py-1.5 text-[11px]" /><button type="submit" class="zine-btn px-3 py-1.5 text-[10px] font-bold bg-[#23171d] text-white">Reply</button></form></div>`).join("") : '<p class="text-xs text-[#6c5560]">No private host DMs yet.</p>');
-          dmPanel.querySelectorAll(".host-dm-reply-form").forEach((form) => form.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const inp = form.querySelector("input"), text = String(inp?.value || "").trim();
-            if (!text) return;
-            saveDateYouDM(form.dataset.dmSession || "", { id: "dydm_h_" + Date.now(), from: "host", sender: "Host", text, createdAt: new Date().toISOString() });
-            if (inp) inp.value = ""; renderDateYouDMThread(); renderHost();
+        const profList = document.getElementById("host-profiles-list");
+        if (profList) {
+          profList.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Pool Entries (${state.profiles.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">Connected → Join Pool</span></div>` + (!state.profiles.length ? '<p class="text-xs text-[#6c5560]">No pool entries yet.</p>' : `<div class="space-y-2">${state.profiles.map((p) => `<div class="zine-card-soft p-2.5 text-xs flex items-center justify-between gap-2"><div><strong>${escapeHTML(p.avatar)} ${escapeHTML(p.handle)}</strong> • ${escapeHTML(p.vibe)} • ${escapeHTML(p.orientation)} • ${escapeHTML(p.location)}</div><button type="button" data-del-prof="${escapeHTML(p.id)}" class="host-del-prof zine-btn px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700">Remove</button></div>`).join("")}</div>`);
+          profList.querySelectorAll(".host-del-prof").forEach((btn) => btn.addEventListener("click", () => {
+            state.profiles = state.profiles.filter((x) => x.id !== btn.dataset.delProf);
+            writeLive(KEYS.profiles, state.profiles); renderAutoMatchCard(findBestPair(state.profiles), false); renderHost();
           }));
         }
 
-        renderHostAllVerdictsPanel();
-        document.getElementById("host-suggestions-list").innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-lg font-bold">Suggestions</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d] text-[#23171d]">Connected → Suggestions Tab</span></div>` + (state.suggestions.length ? state.suggestions.map((s, idx) => `<div class="zine-card-soft p-2.5 text-xs flex items-start justify-between gap-2"><div><strong>${escapeHTML(s.title)}</strong><p class="text-[#523f49] mt-0.5">${escapeHTML(s.details)}</p></div><button type="button" data-remove-suggestion="${escapeHTML(s.id || String(idx))}" class="host-remove-suggestion zine-btn px-2 py-1 text-[10px] font-bold bg-rose-100 text-rose-700 shrink-0">Remove</button></div>`).join("") : '<p class="text-xs text-[#6c5560]">No suggestions yet.</p>');
-        document.querySelectorAll(".host-remove-suggestion").forEach((btn) => btn.addEventListener("click", () => {
-          const targetId = btn.dataset.removeSuggestion || "";
-          state.suggestions = state.suggestions.filter((s, idx) => (s.id || String(idx)) !== targetId);
-          writeLive(KEYS.suggestions, state.suggestions);
-          renderSuggestions();
-          renderHost();
-          showToast("Removed suggestion and synced Suggestions tab.");
-        }));
-        renderHostShoutoutSubmissionsPanel();
-        renderShoutouts(); renderHostApprovalsPanel();
-
-        const reports = readLive(KEYS.safetyReports, []);
-        document.getElementById("host-safety-reports-panel").innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Safety Reports (${reports.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">Connected → Chat Report Modal</span></div>` + (reports.length ? reports.map((r) => `<div class="zine-card-soft p-3 text-xs bg-white"><strong class="text-rose-700">${escapeHTML(r.reason)}</strong><div class="font-mono-zine text-[10px] text-[#523f49]">Room: ${escapeHTML(r.pairLabel)}</div>${r.note ? `<p class="mt-0.5">"${escapeHTML(r.note)}"</p>` : ""}</div>`).join("") : '<p class="text-xs text-[#6c5560]">No safety reports submitted.</p>');
-
-        const blocked = readLive(KEYS.blockedPairs, []), blockedPanel = document.getElementById("host-blocked-pairs-panel");
-        blockedPanel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Blocked Pairs (${blocked.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d] text-[#23171d]">Connected → Auto-Match &amp; Chat Lock</span></div>` + (blocked.length ? blocked.map((k) => `<div class="zine-card-soft p-3 text-xs flex items-center justify-between gap-2 bg-white"><span class="font-mono-zine font-bold">${escapeHTML(String(k).replace("::", " × "))}</span><button type="button" data-unblock-key="${escapeHTML(k)}" class="host-unblock-btn zine-btn px-2.5 py-1 text-[10px] font-bold bg-amber-100">Unblock</button></div>`).join("") : '<p class="text-xs text-[#6c5560]">No blocked pairs right now.</p>');
-        blockedPanel.querySelectorAll(".host-unblock-btn").forEach((btn) => btn.addEventListener("click", () => { writeLive(KEYS.blockedPairs, readLive(KEYS.blockedPairs, []).filter((x) => x !== btn.dataset.unblockKey)); renderAutoMatchCard(findBestPair(state.profiles), false); renderHost(); }));
-      }
-
-      function renderHostAllVerdictsPanel() {
-        const panel = document.getElementById("host-pitches-list");
-        if (!panel) return;
-        const allVerdicts = Array.isArray(state.pitches) ? state.pitches : [];
-        const q = String(hostVerdictQuery || "").trim().toLowerCase();
-        const filtered = allVerdicts.filter((pt) => {
-          const stampOk = hostVerdictStampFilter === "all" || String(pt.verdict || "").toUpperCase() === hostVerdictStampFilter;
-          if (!stampOk) return false;
-          if (!q) return true;
-          return [pt.applicant, pt.targetHandle, pt.verdict, pt.pitch].join(" ").toLowerCase().includes(q);
-        });
-
-        panel.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[#23171d]/20 pb-2.5">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="font-serif-zine text-lg font-bold">All User Verdicts (${filtered.length} / ${allVerdicts.length})</h3>
-                <span class="inline-flex items-center gap-1 font-mono-zine text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-[#23171d] text-emerald-950">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>LIVE
-                </span>
-              </div>
-              <p class="font-mono-zine text-[10px] text-[#6c5560]">Host-only master feed • Connected → Verdicts Tab</p>
-            </div>
-            <span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">All Users</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="host-verdict-search" type="search" value="${escapeHTML(hostVerdictQuery)}" placeholder="Search @handle, target, or pitch..." class="zine-input flex-1 min-w-[180px] px-3 py-1.5 text-xs" />
-            <select id="host-verdict-stamp-filter" class="zine-select px-2.5 py-1.5 text-xs font-mono-zine">
-              <option value="all" ${hostVerdictStampFilter === "all" ? "selected" : ""}>All Stamps</option>
-              <option value="APPROVED" ${hostVerdictStampFilter === "APPROVED" ? "selected" : ""}>APPROVED</option>
-              <option value="CHAOTIC YES" ${hostVerdictStampFilter === "CHAOTIC YES" ? "selected" : ""}>CHAOTIC YES</option>
-              <option value="FRIENDS ONLY" ${hostVerdictStampFilter === "FRIENDS ONLY" ? "selected" : ""}>FRIENDS ONLY</option>
-              <option value="NICE TRY" ${hostVerdictStampFilter === "NICE TRY" ? "selected" : ""}>NICE TRY</option>
-            </select>
-          </div>
-          <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
-            ${
-              filtered.length
-                ? filtered.map((pt, idx) => `
-                    <div class="zine-card-soft p-2.5 text-xs bg-white space-y-1">
-                      <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <div>
-                          <strong>${escapeHTML(pt.applicant || "Guest")}</strong>
-                          <span class="text-[#6c5560]">→</span>
-                          <strong>${escapeHTML(pt.targetHandle || "@lowkeyhost")}</strong>
-                        </div>
-                        <span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 border border-[#23171d] text-rose-700">${escapeHTML(pt.verdict || "APPROVED")}</span>
-                      </div>
-                      <p class="text-[#523f49] break-words">${escapeHTML(pt.pitch || "")}</p>
-                      <div class="font-mono-zine text-[9px] text-[#6c5560]">#${idx + 1} • Live Feed</div>
-                    </div>
-                  `).join("")
-                : '<p class="text-xs text-[#6c5560]">No verdicts match your filter yet.</p>'
-            }
-          </div>
-        `;
-
-        const searchInp = panel.querySelector("#host-verdict-search");
-        searchInp?.addEventListener("input", (e) => {
-          hostVerdictQuery = e.target.value || "";
-          renderHostAllVerdictsPanel();
-        });
-        panel.querySelector("#host-verdict-stamp-filter")?.addEventListener("change", (e) => {
-          hostVerdictStampFilter = e.target.value || "all";
-          renderHostAllVerdictsPanel();
-        });
-      }
-
-      function drawTutorialCanvas(progress) {
-        const canvas = document.getElementById("tutorial-animated-canvas");
-        if (!canvas) return;
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(320, Math.floor(rect.width || 640));
-        const h = Math.max(180, Math.floor(rect.height || 360));
-        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-
-        const chapters = [
-          {
-            key: "Account",
-            badge: "STEP 1 OF 8 • SIGN IN",
-            title: "Create Your Unique @handle",
-            lines: [
-              "Claim a one-time username, password, and recovery hint on the opening card.",
-              "Already have one? Use Log In or Forgot Password — your rooms stay saved."
-            ],
-            chips: ["✨ Create Account", "🔑 Log In", "💡 Hint Reset"],
-            cta: "Tip: Use Log Out in the header anytime to switch accounts safely."
-          },
-          {
-            key: "Join Pool",
-            badge: "STEP 2 OF 8 • AUTO-MATCH",
-            title: "Drop Your Card for 70%+ Matches",
-            lines: [
-              "Pick a sticker avatar, vibe, orientation, hobbies, and ideal first date.",
-              "Consent to RA 10173 and submit — clearing 70% triggers a match pop-up."
-            ],
-            chips: ["🧸 Avatar Picker", "💘 70%+ Score", "💖 Live Shoutouts"],
-            cta: "Tip: Check the Supporter Shoutouts strip right under your match card."
-          },
-          {
-            key: "Matches",
-            badge: "STEP 3 OF 8 • ARCHIVE",
-            title: "Browse & Search Connections",
-            lines: [
-              "View All Matched and Recently Matched (latest 10) with privacy-masked handles.",
-              "Use the search bars to filter by vibe, city, or masked handle in seconds."
-            ],
-            chips: ["💘 Full Archive", "✨ Latest 10", "🔍 Search Filter"],
-            cta: "Tip: Room codes stay private — copy yours from the match pop-up."
-          },
-          {
-            key: "Chat & Safety",
-            badge: "STEP 4 OF 8 • LIVE ROOMS",
-            title: "Unlock Chat & Stay Safe",
-            lines: [
-              "Enter your CUPID-XXXX code in 💬 Chat to unlock full profiles & messages.",
-              "Use date/music chips, pop out the room, restore deleted rooms, or Report / QR-block."
-            ],
-            chips: ["🔓 CUPID-XXXX", "🚩 Report", "🚫 BLK-XXXX QR"],
-            cta: "Tip: Reports send metadata only — your private transcript is not shared."
-          },
-          {
-            key: "Date You",
-            badge: "STEP 5 OF 8 • SPOTLIGHT",
-            title: "Would I Date You? & Paid Previews",
-            lines: [
-              "Browse the live lineup, tap a card to focus, and send private DMs to the host.",
-              "Need extra airtime? Expand Request Host Live Preview (₱50=30m up to ₱1000=24h)."
-            ],
-            chips: ["💌 Pitch Lineup", "💳 Paid Tiers", "✉️ Host DM"],
-            cta: "Tip: Save your payment reference code before submitting a preview request."
-          },
-          {
-            key: "Verdicts",
-            badge: "STEP 6 OF 8 • PRIVATE INBOX",
-            title: "Check Your Stamped Verdicts",
-            lines: [
-              "Open 🎟️ Verdicts to see stamps other users gave your signed-in @handle.",
-              "Toggle between 'For My @handle' and 'By Me' — other users can't peek."
-            ],
-            chips: ["✅ APPROVED", "🔥 CHAOTIC YES", "☕ FRIENDS ONLY"],
-            cta: "Tip: The header badge shows how many private verdicts are waiting for you."
-          },
-          {
-            key: "Suggestions",
-            badge: "STEP 7 OF 8 • COMMUNITY",
-            title: "Pitch New Segment Ideas",
-            lines: [
-              "Head to 💡 Suggestions to propose games, prompts, chat tools, or visuals.",
-              "Your idea appears on the live community board for the segment host."
-            ],
-            chips: ["💡 Segment Format", "🛡️ Chat & Safety", "🎵 Visuals"],
-            cta: "Tip: Keep titles short so they're easy to spot during live segments."
-          },
-          {
-            key: "Support",
-            badge: "STEP 8 OF 8 • TIP JAR",
-            title: "Support & Shoutout Tiers",
-            lines: [
-              "Scan or fullscreen the BPI InstaPay QR (0809400235) to send an optional tip.",
-              "Tap a tier (₱50=30m, ₱100=1h, ₱150=2h, ₱600=12h, ₱1000=24h) to auto-fill & submit."
-            ],
-            chips: ["☕ ₱50 • 30m", "🥐 ₱150 • 2h", "💘 ₱1000 • 24h"],
-            cta: "Tip: Approved shoutouts pop into Join Pool with a live countdown timer."
-          }
-        ];
-
-        const clamped = Math.max(0, Math.min(99.99, Number(progress) || 0));
-        const chapterIdx = Math.min(chapters.length - 1, Math.floor((clamped / 100) * chapters.length));
-        const ch = chapters[chapterIdx];
-        const chapterSpan = 100 / chapters.length;
-        const localPct = ((clamped - chapterIdx * chapterSpan) / chapterSpan);
-        const bob = Math.sin(localPct * Math.PI * 2) * 3;
-
-        const pad = Math.max(16, Math.round(w * 0.04));
-        ctx.fillStyle = "#fceef3";
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.fillStyle = "#fffdfb";
-        ctx.strokeStyle = "#23171d";
-        ctx.lineWidth = 3;
-        ctx.fillRect(pad, pad, w - pad * 2, h - pad * 2);
-        ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-
-        const bx = pad + 20;
-        const by = pad + 18;
-        ctx.fillStyle = "#ffe4e6";
-        ctx.fillRect(bx, by, Math.min(270, w - pad * 2 - 40), 24);
-        ctx.strokeRect(bx, by, Math.min(270, w - pad * 2 - 40), 24);
-        ctx.fillStyle = "#be123c";
-        ctx.font = "bold 11px 'Space Mono', monospace";
-        ctx.fillText(ch.badge, bx + 10, by + 16);
-
-        const titleSize = Math.max(18, Math.min(28, Math.round(w * 0.038)));
-        ctx.fillStyle = "#23171d";
-        ctx.font = `bold ${titleSize}px Georgia, serif`;
-        ctx.fillText(ch.title, bx, by + 56 + bob * 0.35);
-
-        const bodySize = Math.max(12, Math.min(16, Math.round(w * 0.022)));
-        ctx.fillStyle = "#523f49";
-        ctx.font = `${bodySize}px Inter, sans-serif`;
-        const maxTextW = w - pad * 2 - 44;
-        let lineY = by + 86;
-        ch.lines.forEach((txt) => {
-          const words = txt.split(" ");
-          let current = "";
-          for (const word of words) {
-            const test = current ? `${current} ${word}` : word;
-            if (ctx.measureText(test).width > maxTextW && current) {
-              ctx.fillText(current, bx, lineY);
-              lineY += bodySize + 6;
-              current = word;
-            } else {
-              current = test;
-            }
-          }
-          if (current) {
-            ctx.fillText(current, bx, lineY);
-            lineY += bodySize + 8;
-          }
-        });
-
-        let chipX = bx;
-        const chipY = Math.min(h - pad - 82, lineY + 6);
-        ctx.font = "bold 11px 'Space Mono', monospace";
-        ch.chips.forEach((label) => {
-          const cw = ctx.measureText(label).width + 20;
-          if (chipX + cw > w - pad - 18) return;
-          ctx.fillStyle = "#fff7f8";
-          ctx.fillRect(chipX, chipY, cw, 26);
-          ctx.strokeRect(chipX, chipY, cw, 26);
-          ctx.fillStyle = "#23171d";
-          ctx.fillText(label, chipX + 10, chipY + 17);
-          chipX += cw + 8;
-        });
-
-        ctx.fillStyle = "#6c5560";
-        ctx.font = "bold 11px 'Space Mono', monospace";
-        ctx.fillText(ch.cta, bx, h - pad - 34);
-
-        const barX = bx;
-        const barY = h - pad - 22;
-        const barW = w - pad * 2 - 40;
-        ctx.fillStyle = "#fceef3";
-        ctx.fillRect(barX, barY, barW, 10);
-        ctx.fillStyle = "#f43f5e";
-        ctx.fillRect(barX, barY, (barW * Math.max(0, Math.min(100, progress))) / 100, 10);
-        ctx.strokeRect(barX, barY, barW, 10);
-
-        const chapEl = document.getElementById("tutorial-anim-chapter");
-        const scrubEl = document.getElementById("tutorial-anim-scrubber");
-        if (chapEl) chapEl.textContent = `${chapterIdx + 1}/${chapters.length} • ${ch.key}`;
-        if (scrubEl && document.activeElement !== scrubEl) scrubEl.value = String(Math.round(progress));
-
-        document.querySelectorAll(".tut-chapter-btn").forEach((btn) => {
-          const active = Number(btn.dataset.tutChapter) === chapterIdx;
-          btn.classList.toggle("bg-rose-500", active);
-          btn.classList.toggle("text-white", active);
-          btn.classList.toggle("bg-white", !active);
-          btn.classList.toggle("text-[#23171d]", !active);
-        });
-      }
-
-      function initTutorialTab() {
-        const toggleBtn = document.getElementById("btn-tutorial-anim-toggle");
-        const restartBtn = document.getElementById("btn-tutorial-anim-restart");
-        const scrubber = document.getElementById("tutorial-anim-scrubber");
-        const stopAnim = () => {
-          tutorialAnimPlaying = false;
-          if (tutorialAnimTimer) clearInterval(tutorialAnimTimer);
-          tutorialAnimTimer = null;
-          if (toggleBtn) toggleBtn.textContent = "▶ Play Walkthrough";
-        };
-        const startAnim = () => {
-          stopAnim();
-          tutorialAnimPlaying = true;
-          if (toggleBtn) toggleBtn.textContent = "⏸ Pause Walkthrough";
-          tutorialAnimTimer = setInterval(() => {
-            tutorialAnimProgress = (tutorialAnimProgress + 0.65) % 100;
-            drawTutorialCanvas(tutorialAnimProgress);
-          }, 120);
-        };
-        toggleBtn?.addEventListener("click", () => (tutorialAnimPlaying ? stopAnim() : startAnim()));
-        restartBtn?.addEventListener("click", () => { tutorialAnimProgress = 0; drawTutorialCanvas(0); startAnim(); });
-        scrubber?.addEventListener("input", (e) => { stopAnim(); tutorialAnimProgress = Number(e.target.value) || 0; drawTutorialCanvas(tutorialAnimProgress); });
-        document.querySelectorAll(".tut-chapter-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            stopAnim();
-            const idx = Math.max(0, Math.min(7, Number(btn.dataset.tutChapter) || 0));
-            tutorialAnimProgress = (idx / 8) * 100 + 0.5;
-            drawTutorialCanvas(tutorialAnimProgress);
-          });
-        });
-        window.addEventListener("resize", () => drawTutorialCanvas(tutorialAnimProgress));
-        drawTutorialCanvas(0);
-      }
-
-      function tickPresence() {
-        const now = Date.now();
-        const rawMap = readLive(KEYS.presenceMap, {});
-        const map = rawMap && typeof rawMap === "object" ? { ...rawMap } : {};
-        map[SESSION_ID] = now;
-        for (const [id, ts] of Object.entries(map)) {
-          if (now - Number(ts || 0) > 15000) delete map[id];
+        const dmsPanel = document.getElementById("host-dateyou-dms-panel");
+        if (dmsPanel) {
+          dmsPanel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Would I Date You? Private DMs (${dmSessions.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d] text-amber-900">Connected → Chat with Host</span></div>` + (!dmSessions.length ? '<p class="text-xs text-[#6c5560]">No private messages from viewers yet.</p>' : `<div class="space-y-3">${dmSessions.map((sess) => {
+            const msgs = Array.isArray(sess.messages) ? sess.messages : [];
+            return `<div class="zine-card-soft p-3 bg-[#fff7f8] space-y-2 text-xs"><div class="flex items-center justify-between gap-2 border-b border-dashed border-[#23171d]/20 pb-1.5"><strong>${escapeHTML(sess.handle || "Guest")}</strong><span class="font-mono-zine text-[10px] text-[#6c5560]">${escapeHTML(sess.sessionId)}</span></div><div class="max-h-36 overflow-y-auto space-y-1.5">${msgs.map((m) => `<div class="px-2.5 py-1.5 rounded-xl border border-[#23171d]/40 ${m.from === "host" ? "bg-amber-100 text-[#23171d]" : "bg-white text-[#23171d]"}"><span class="font-mono-zine text-[9px] font-bold">${escapeHTML(m.sender || (m.from === "host" ? "Host" : "User"))}:</span> ${escapeHTML(m.text)}</div>`).join("")}</div><form data-dm-session="${escapeHTML(sess.sessionId)}" class="host-dm-reply-form flex gap-1.5 pt-1"><input type="text" required maxlength="500" placeholder="Reply privately as Host..." class="zine-input flex-1 px-2.5 py-1.5 text-xs" /><button type="submit" class="zine-btn px-3 py-1.5 text-[10px] font-bold bg-[#23171d] text-white shrink-0">Reply</button></form></div>`;
+          }).join("")}</div>`);
+          dmsPanel.querySelectorAll(".host-dm-reply-form").forEach((form) => form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const sid = form.dataset.dmSession, inp = form.querySelector("input"), text = String(inp?.value || "").trim();
+            if (!sid || !text) return;
+            saveDateYouDM(sid, { id: "dydm_h_" + Date.now(), from: "host", sender: "Host", text, createdAt: new Date().toISOString() });
+            if (inp) inp.value = "";
+            renderHost();
+            if (sid === SESSION_ID) renderDateYouDMThread();
+            showToast("Private reply sent!");
+          }));
         }
-        writeLive(KEYS.presenceMap, map);
-        const liveSessionsCount = Object.keys(map).length;
-        const count = Math.max(1, liveSessionsCount);
-        lastCloudOnlineCount = count;
-        const el = document.getElementById("header-online-count");
-        if (el) el.textContent = String(count);
-      }
 
-      function initPresence() {
-        try {
-          if ("BroadcastChannel" in window) {
-            liveChannel = new BroadcastChannel("cupidboard_live_v1");
-            liveChannel.onmessage = (ev) => {
-              const msg = ev?.data;
-              if (!msg || !msg.key) return;
-              if (msg.type === "del") delete LIVE_STORE[msg.key]; else LIVE_STORE[msg.key] = msg.value;
-              if (msg.key === KEYS.profiles) { state.profiles = Array.isArray(msg.value) ? msg.value : []; renderAutoMatchCard(findBestPair(state.profiles), false); }
-              else if (msg.key === KEYS.matches) {
-                state.matches = Array.isArray(msg.value) ? msg.value : [];
-                const validIds = new Set(state.matches.map((m) => m.id));
-                for (const id of Array.from(unlockedChatMatchIds)) {
-                  if (!validIds.has(id)) unlockedChatMatchIds.delete(id);
-                }
-                for (const id of Array.from(deletedChatMatchIds)) {
-                  if (!validIds.has(id)) deletedChatMatchIds.delete(id);
-                }
-                renderMatches(); renderChatTab(); syncActiveRoomsBadge();
-              }
-              else if (msg.key === KEYS.presenceMap) { tickPresence(); }
-              else if (msg.key === KEYS.previewRequests) { state.previewRequests = Array.isArray(msg.value) ? msg.value : []; renderPreviewRequestsStatus(); renderDateYouCard(); }
-              else if (msg.key === KEYS.pitches) { state.pitches = Array.isArray(msg.value) ? msg.value : []; renderVerdictsTab(); if (state.unlocked) renderHostAllVerdictsPanel(); }
-              else if (msg.key === KEYS.suggestions) { state.suggestions = Array.isArray(msg.value) ? msg.value : []; renderSuggestions(); }
-              else if (msg.key === KEYS.shoutouts) { state.shoutouts = Array.isArray(msg.value) ? msg.value : []; renderShoutouts(); renderPoolShoutoutsStrip(); }
-              else if (msg.key === KEYS.dateYouCard && msg.value) { state.dateYouCard = { ...DEFAULT_DATEYOU_CARD, ...msg.value }; renderDateYouCard(); }
-              else if (msg.key === KEYS.dateYouDMs) { renderDateYouDMThread(); }
-              if (state.unlocked) renderHost();
-            };
-          }
-        } catch (_) {}
-        window.addEventListener("storage", (ev) => {
-          if (ev.key === KEYS.presenceMap) tickPresence();
-          if (ev.key === KEYS.matches) {
-            try {
-              const parsed = ev.newValue ? JSON.parse(ev.newValue) : [];
-              state.matches = Array.isArray(parsed) ? parsed : [];
-              LIVE_STORE[KEYS.matches] = state.matches;
-              renderMatches();
-              renderChatTab();
-              syncActiveRoomsBadge();
-            } catch (_) {}
-          } else if (ev.key === KEYS.profiles) {
-            try {
-              state.profiles = ev.newValue ? JSON.parse(ev.newValue) : [];
-              LIVE_STORE[KEYS.profiles] = state.profiles;
-              renderAutoMatchCard(findBestPair(state.profiles), false);
-            } catch (_) {}
-          } else if (ev.key === KEYS.previewRequests) {
-            try {
-              state.previewRequests = ev.newValue ? JSON.parse(ev.newValue) : [];
-              LIVE_STORE[KEYS.previewRequests] = state.previewRequests;
-              renderPreviewRequestsStatus();
-              renderDateYouCard();
-            } catch (_) {}
-          } else if (ev.key === KEYS.shoutouts) {
-            try {
-              state.shoutouts = ev.newValue ? JSON.parse(ev.newValue) : [];
-              LIVE_STORE[KEYS.shoutouts] = state.shoutouts;
-              renderShoutouts();
-              renderPoolShoutoutsStrip();
-            } catch (_) {}
-          } else if (ev.key === KEYS.dateYouCard && ev.newValue) {
-            try {
-              state.dateYouCard = { ...DEFAULT_DATEYOU_CARD, ...JSON.parse(ev.newValue) };
-              LIVE_STORE[KEYS.dateYouCard] = state.dateYouCard;
-              renderDateYouCard();
-            } catch (_) {}
-          }
-          if (state.unlocked) renderHost();
-        });
-        window.addEventListener("beforeunload", () => {
-          try {
-            const rawMap = readLive(KEYS.presenceMap, {});
-            if (rawMap && typeof rawMap === "object" && Object.prototype.hasOwnProperty.call(rawMap, SESSION_ID)) {
-              const nextMap = { ...rawMap };
-              delete nextMap[SESSION_ID];
-              LIVE_STORE[KEYS.presenceMap] = nextMap;
-              try { localStorage.setItem(KEYS.presenceMap, JSON.stringify(nextMap)); } catch (_) {}
-              liveChannel?.postMessage({ type: "set", key: KEYS.presenceMap, value: nextMap });
-            }
-          } catch (_) {}
-        });
-        tickPresence(); setInterval(tickPresence, 5000);
-      }
+        const soPanel = document.getElementById("host-shoutout-submissions-panel");
+        if (soPanel) {
+          soPanel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Shoutout Submissions (${state.shoutouts.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-[#23171d] text-amber-900">Connected → Join Pool &amp; Support</span></div>` + (!state.shoutouts.length ? '<p class="text-xs text-[#6c5560]">No shoutouts yet.</p>' : `<div class="space-y-2">${state.shoutouts.map((s) => `<div class="zine-card-soft p-2.5 text-xs flex flex-wrap items-center justify-between gap-2"><div><strong>${escapeHTML(s.name)}</strong> • ${escapeHTML(s.tierLabel)}${s.amount ? ` • ₱${escapeHTML(s.amount)}` : ""} • Ref: <strong>${escapeHTML(s.refCode || "—")}</strong>${s.message ? ` — "${escapeHTML(s.message)}"` : ""}</div><span class="font-mono-zine text-[9px] font-bold px-2 py-0.5 rounded-full border border-[#23171d] ${s.status === "approved" ? "bg-emerald-100 text-emerald-950" : s.status === "rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-900"}">${escapeHTML((s.status || "pending").toUpperCase())}</span></div>`).join("")}</div>`);
+        }
 
-      function initAvatars() {
-        const picker = document.getElementById("avatar-picker");
-        const hiddenInput = document.querySelector('#profile-form input[name="avatar"]');
-        const preview = document.getElementById("avatar-selected-preview");
-        if (!picker || !hiddenInput) return;
-
-        const current = hiddenInput.value || AVATAR_OPTIONS[0] || "🧸";
-        hiddenInput.value = current;
-        if (preview) preview.textContent = current;
-
-        picker.innerHTML = AVATAR_OPTIONS.map((emoji) => {
-          const isSelected = emoji === hiddenInput.value;
-          return `<button type="button" data-avatar="${escapeHTML(emoji)}" class="avatar-opt-btn zine-btn w-9 h-9 text-base flex items-center justify-center ${isSelected ? "bg-rose-500 text-white" : "bg-white text-[#23171d]"}">${escapeHTML(emoji)}</button>`;
-        }).join("");
-
-        picker.querySelectorAll(".avatar-opt-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const chosen = btn.dataset.avatar || "🧸";
-            hiddenInput.value = chosen;
-            if (preview) preview.textContent = chosen;
-            picker.querySelectorAll(".avatar-opt-btn").forEach((b) => {
-              const active = b.dataset.avatar === chosen;
-              b.classList.toggle("bg-rose-500", active);
-              b.classList.toggle("text-white", active);
-              b.classList.toggle("bg-white", !active);
-              b.classList.toggle("text-[#23171d]", !active);
-            });
-            document.getElementById("avatar-collapse")?.removeAttribute("open");
-            playChime("click");
+        const pitchList = document.getElementById("host-pitches-list");
+        if (pitchList) {
+          const stampOpts = ["all", "APPROVED", "CHAOTIC YES", "FRIENDS ONLY", "NICE TRY"], q = hostVerdictQuery.trim().toLowerCase();
+          const filteredPitches = state.pitches.filter((pt) => {
+            if (hostVerdictStampFilter !== "all" && String(pt.verdict || "").toUpperCase() !== hostVerdictStampFilter) return false;
+            return !q || [pt.targetHandle, pt.applicant, pt.verdict, pt.pitch].join(" ").toLowerCase().includes(q);
           });
-        });
+          pitchList.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Pitches &amp; Stamps (${filteredPitches.length}/${state.pitches.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">Connected → Verdicts Tab</span></div><div class="flex flex-wrap items-center gap-1.5"><input id="host-verdict-search" type="search" value="${escapeHTML(hostVerdictQuery)}" placeholder="Search @handle, pitch..." class="zine-input flex-1 min-w-[150px] px-2.5 py-1 text-xs" />${stampOpts.map((st) => `<button type="button" data-stamp-filter="${escapeHTML(st)}" class="host-stamp-filter zine-btn px-2 py-1 text-[10px] font-bold ${hostVerdictStampFilter === st ? "bg-rose-500 text-white" : "bg-white text-[#23171d]"}">${st === "all" ? "All" : escapeHTML(st)}</button>`).join("")}</div>` + (!filteredPitches.length ? '<p class="text-xs text-[#6c5560]">No matching pitches yet.</p>' : `<div class="space-y-2">${filteredPitches.map((pt) => `<div class="zine-card-soft p-2.5 text-xs space-y-1"><div class="font-mono-zine text-[10px] text-[#6c5560]">Target: <strong>${escapeHTML(pt.targetHandle || HOST_USERNAME)}</strong></div><div><strong>${escapeHTML(pt.verdict)}</strong> — ${escapeHTML(pt.applicant)}: "${escapeHTML(pt.pitch)}"</div></div>`).join("")}</div>`);
+          pitchList.querySelector("#host-verdict-search")?.addEventListener("input", (e) => { hostVerdictQuery = e.target.value || ""; renderHost(); });
+          pitchList.querySelectorAll(".host-stamp-filter").forEach((btn) => btn.addEventListener("click", () => { hostVerdictStampFilter = btn.dataset.stampFilter || "all"; renderHost(); }));
+        }
+
+        const suggList = document.getElementById("host-suggestions-list");
+        if (suggList) {
+          suggList.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Suggestions (${state.suggestions.length})</h3><span class="font-mono-zine text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 border border-[#23171d] text-rose-700">Connected → Suggestions</span></div>` + (!state.suggestions.length ? '<p class="text-xs text-[#6c5560]">No suggestions yet.</p>' : `<div class="space-y-2">${state.suggestions.map((s) => `<div class="zine-card-soft p-2.5 text-xs"><strong>${escapeHTML(s.title)}</strong> (${escapeHTML(s.votes)} votes) — ${escapeHTML(s.details)}</div>`).join("")}</div>`);
+        }
+
+        const repPanel = document.getElementById("host-safety-reports-panel");
+        if (repPanel) {
+          const reps = Array.isArray(reports) ? reports : [];
+          repPanel.innerHTML = `<div class="flex items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Safety Reports (${reps.length})</h3><button type="button" id="host-clear-reports-btn" class="zine-btn px-2.5 py-1 text-[10px] font-bold bg-white">Clear</button></div>` + (!reps.length ? '<p class="text-xs text-[#6c5560]">No metadata safety reports submitted.</p>' : `<div class="space-y-2">${reps.map((r) => `<div class="zine-card-soft p-2.5 text-xs space-y-1"><div class="flex items-center justify-between gap-2"><strong>${escapeHTML(r.reason || "Safety concern")}</strong><span class="font-mono-zine text-[10px] text-[#6c5560]">${escapeHTML(r.pairLabel || r.matchId || "")}</span></div>${r.note ? `<p class="text-[#523f49]">"${escapeHTML(r.note)}"</p>` : ""}</div>`).join("")}</div>`);
+          repPanel.querySelector("#host-clear-reports-btn")?.addEventListener("click", () => { writeLive(KEYS.safetyReports, []); renderHost(); showToast("Cleared safety reports."); });
+        }
+
+        const blkPanel = document.getElementById("host-blocked-pairs-panel");
+        if (blkPanel) {
+          const list = Array.isArray(blockedPairs) ? blockedPairs : [];
+          blkPanel.innerHTML = `<div class="flex items-center justify-between gap-2"><h3 class="font-serif-zine text-xl font-bold">Blocked Pairs (${list.length})</h3><button type="button" id="host-clear-blocked-btn" class="zine-btn px-2.5 py-1 text-[10px] font-bold bg-white">Clear All</button></div>` + (!list.length ? '<p class="text-xs text-[#6c5560]">No pairs blocked in this live session.</p>' : `<div class="space-y-1.5">${list.map((key) => `<div class="zine-card-soft p-2 text-xs flex items-center justify-between gap-2"><span class="font-mono-zine">${escapeHTML(key)}</span><button type="button" data-unblock-key="${escapeHTML(key)}" class="host-unblock-btn zine-btn px-2 py-0.5 text-[10px] font-bold bg-white">Unblock</button></div>`).join("")}</div>`);
+          blkPanel.querySelector("#host-clear-blocked-btn")?.addEventListener("click", () => { writeLive(KEYS.blockedPairs, []); renderHost(); showToast("Cleared all blocked pairs."); });
+          blkPanel.querySelectorAll(".host-unblock-btn").forEach((btn) => btn.addEventListener("click", () => {
+            const next = (readLive(KEYS.blockedPairs, []) || []).filter((k) => k !== btn.dataset.unblockKey);
+            writeLive(KEYS.blockedPairs, next); renderAutoMatchCard(findBestPair(state.profiles), false); renderHost(); showToast("Pair unblocked.");
+          }));
+        }
       }
 
-      function wireOther(selectId, inputId) {
-        const sel = document.getElementById(selectId);
-        const inp = document.getElementById(inputId);
-        if (!sel || !inp) return;
-        const sync = () => {
-          const isOther = sel.value === "Other";
-          inp.classList.toggle("hidden", !isOther);
-          inp.required = isOther;
-        };
-        sel.addEventListener("change", sync);
-        sync();
+      function initAvatarPicker() {
+        const picker = document.getElementById("avatar-picker"), hidden = document.querySelector('#profile-form input[name="avatar"]'), preview = document.getElementById("avatar-selected-preview"), collapse = document.getElementById("avatar-collapse");
+        if (!picker || !hidden) return;
+        picker.innerHTML = AVATAR_OPTIONS.map((em, i) => `<button type="button" data-avatar="${escapeHTML(em)}" class="avatar-opt-btn zine-btn w-9 h-9 text-base flex items-center justify-center ${i === 0 ? "bg-rose-500 text-white" : "bg-white text-[#23171d]"}">${escapeHTML(em)}</button>`).join("");
+        picker.querySelectorAll(".avatar-opt-btn").forEach((btn) => btn.addEventListener("click", () => {
+          const em = btn.dataset.avatar || "🧸";
+          hidden.value = em;
+          if (preview) preview.textContent = em;
+          picker.querySelectorAll(".avatar-opt-btn").forEach((b) => { const active = b === btn; b.classList.toggle("bg-rose-500", active); b.classList.toggle("text-white", active); b.classList.toggle("bg-white", !active); b.classList.toggle("text-[#23171d]", !active); });
+          if (collapse) collapse.open = false;
+          playChime("click");
+        }));
+      }
+
+      function initOtherInputs() {
+        [["sex-select", "sex-other"], ["orientation-select", "orientation-other"], ["bracket-select", "bracket-other"], ["type-select", "type-other"], ["love-select", "love-other"], ["ldr-select", "ldr-other"]].forEach(([sId, iId]) => {
+          const sel = document.getElementById(sId), inp = document.getElementById(iId);
+          if (!sel || !inp) return;
+          const sync = () => { const isOther = sel.value === "Other"; inp.classList.toggle("hidden", !isOther); inp.required = isOther; };
+          sel.addEventListener("change", sync); sync();
+        });
       }
 
       function closeGreeting(targetMode) {
         const ov = document.getElementById("opening-greeting");
-        if (ov) {
-          ov.style.opacity = "0";
-          setTimeout(() => ov.classList.add("hidden"), 250);
-        }
+        if (ov) { ov.style.opacity = "0"; setTimeout(() => ov.classList.add("hidden"), 250); }
         if (targetMode) setMode(targetMode);
       }
 
       function initForms() {
-        document.getElementById("btn-greeting-pool")?.addEventListener("click", () => {
-          if (!isLoggedIn()) return setAuthFeedback("Please create an account or log in first.");
-          closeGreeting("pool");
-        });
-        document.getElementById("btn-greeting-dateyou")?.addEventListener("click", () => {
-          if (!isLoggedIn()) return setAuthFeedback("Please create an account or log in first.");
-          closeGreeting("dateyou");
-        });
-        document.getElementById("btn-greeting-audio")?.addEventListener("click", () => {
-          audioEnabled = !audioEnabled;
-          if (audioEnabled) { ensureAudio(); startMusic(); } else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-          syncAudioButtons();
-        });
-        document.querySelectorAll(".open-auth-gate-btn").forEach((btn) => {
-          btn.addEventListener("click", () => openAuthGate(btn.dataset.openAuthTab || "login"));
-        });
+        document.getElementById("btn-greeting-pool")?.addEventListener("click", () => { if (!isLoggedIn()) return setAuthFeedback("Please create an account or log in first."); closeGreeting("pool"); });
+        document.getElementById("btn-greeting-dateyou")?.addEventListener("click", () => { if (!isLoggedIn()) return setAuthFeedback("Please create an account or log in first."); closeGreeting("dateyou"); });
+        document.querySelectorAll(".open-auth-gate-btn").forEach((btn) => btn.addEventListener("click", () => openAuthGate(btn.dataset.openAuthTab || "login")));
         document.getElementById("btn-header-logout")?.addEventListener("click", logoutCurrentUser);
-
-        document.getElementById("btn-footer-audio")?.addEventListener("click", () => {
-          audioEnabled = !audioEnabled;
-          if (audioEnabled) { ensureAudio(); startMusic(); } else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-          syncAudioButtons();
-        });
-        document.getElementById("btn-footer-music")?.addEventListener("click", () => {
-          musicEnabled = !musicEnabled;
-          if (musicEnabled && audioEnabled) { ensureAudio(); startMusic(); } else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-          syncAudioButtons();
-        });
-        document.getElementById("btn-footer-theme")?.addEventListener("click", () => setDarkMode(!darkModeEnabled));
-
-        document.getElementById("btn-open-qr-modal")?.addEventListener("click", () => document.getElementById("qr-modal")?.classList.remove("hidden"));
-        document.getElementById("support-qr-img")?.addEventListener("click", () => document.getElementById("qr-modal")?.classList.remove("hidden"));
-        document.getElementById("btn-close-qr-modal")?.addEventListener("click", () => document.getElementById("qr-modal")?.classList.add("hidden"));
-        document.getElementById("btn-copy-acct")?.addEventListener("click", () => copyText("0809400235", "Copied BPI account #0809400235"));
-        document.querySelectorAll(".support-tier-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const tier = btn.dataset.tier || "";
-            const amount = btn.dataset.amount || "";
-            const inp = document.getElementById("shoutout-tier-input");
-            const amtInp = document.querySelector('#shoutout-form input[name="amount"]');
-            if (inp) inp.value = tier;
-            if (amtInp && amount) amtInp.value = amount;
-            showToast(`Selected ${tier}${amount ? ` (₱${amount})` : ""}`);
-          });
-        });
-        document.getElementById("btn-pool-go-support-wall")?.addEventListener("click", () => setMode("support"));
-
-        document.getElementById("all-matches-search")?.addEventListener("input", (e) => { allMatchesQuery = (e.target.value || "").trim().toLowerCase(); renderMatches(); });
-        document.getElementById("btn-all-matches-clear")?.addEventListener("click", () => { allMatchesQuery = ""; const inp = document.getElementById("all-matches-search"); if (inp) inp.value = ""; renderMatches(); });
-        document.getElementById("recent-matches-search")?.addEventListener("input", (e) => { recentMatchesQuery = (e.target.value || "").trim().toLowerCase(); renderMatches(); });
-        document.getElementById("btn-recent-matches-clear")?.addEventListener("click", () => { recentMatchesQuery = ""; const inp = document.getElementById("recent-matches-search"); if (inp) inp.value = ""; renderMatches(); });
+        document.getElementById("btn-pool-go-support-wall")?.addEventListener("click", () => { setMode("support"); playChime("click"); });
+        document.querySelectorAll(".verdict-filter-btn").forEach((btn) => btn.addEventListener("click", () => { verdictFilterMode = btn.dataset.verdictFilter === "sent" ? "sent" : "received"; renderVerdictsTab(); playChime("click"); }));
+        document.querySelectorAll(".host-subtab-btn").forEach((btn) => btn.addEventListener("click", () => { hostActiveSubtab = btn.dataset.hostSubtab === "approvals" ? "approvals" : "overview"; renderHost(); playChime("click"); }));
+        document.querySelectorAll(".host-approval-filter").forEach((btn) => btn.addEventListener("click", () => { hostApprovalFilter = btn.dataset.approvalFilter || "pending"; hostActiveSubtab = "approvals"; renderHost(); playChime("click"); }));
+        document.getElementById("btn-host-jump-previews")?.addEventListener("click", () => { hostActiveSubtab = "overview"; renderHost(); document.getElementById("host-preview-requests-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        document.querySelectorAll(".host-jump-btn").forEach((btn) => btn.addEventListener("click", () => { const target = btn.dataset.hostJump; if (target) { setMode(target); playChime("click"); } }));
 
         document.getElementById("profile-form")?.addEventListener("submit", (e) => {
           e.preventDefault();
           if (!isLoggedIn()) return openAuthGate("login");
-          const fd = new FormData(e.target);
-          const pickCustom = (key, otherKey) => {
-            const v = String(fd.get(key) || "").trim();
-            return v === "Other" ? (String(fd.get(otherKey) || "").trim() || "Other") : v;
+          const fd = new FormData(e.target), pick = (key, otherKey) => { const v = String(fd.get(key) || "").trim(); return v === "Other" ? (String(fd.get(otherKey) || "").trim() || "Other") : v; };
+          const signedInHandle = normalizeUsername(readLive(KEYS.currentUser, ""));
+          const rawHandle = String(fd.get("handle") || "").trim();
+          const entry = {
+            id: "p_" + Date.now(), avatar: String(fd.get("avatar") || "🧸"), handle: signedInHandle || rawHandle, twt: String(fd.get("twt") || "").trim(), insta: String(fd.get("insta") || "").trim(),
+            age: Number(fd.get("age")) || 18, sex: pick("sex", "sexOther"), orientation: pick("orientation", "orientationOther"), ageBracket: pick("ageBracket", "ageBracketOther"),
+            workStatus: String(fd.get("workStatus") || "Working"), jobTitle: String(fd.get("jobTitle") || "").trim(), location: String(fd.get("location") || "").trim(),
+            vibe: String(fd.get("vibe") || "").trim(), type: pick("type", "typeOther"), loveLanguage: pick("loveLanguage", "loveLanguageOther"), ldr: pick("ldr", "ldrOther"),
+            selfDesc: String(fd.get("selfDesc") || "").trim(), typeDesc: String(fd.get("typeDesc") || "").trim(), redFlags: String(fd.get("redFlags") || "").trim(), avoidRedFlags: String(fd.get("avoidRedFlags") || "").trim(),
+            hobbies: String(fd.get("hobbies") || "").trim(), stans: String(fd.get("stans") || "").trim(), favMedia: String(fd.get("favMedia") || "").trim(),
+            idealDate: String(fd.get("idealDate") || "").trim(), bio: String(fd.get("bio") || "").trim(), finalNotes: String(fd.get("finalNotes") || "").trim(), privacyConsent: Boolean(fd.get("privacyConsent"))
           };
-          const handle = String(fd.get("handle") || readLive(KEYS.currentUser, "") || "").trim();
-          if (!handle) return showToast("Please enter a display name or @handle.");
-
-          const profile = {
-            id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-            avatar: String(fd.get("avatar") || "🧸"),
-            handle,
-            vibe: String(fd.get("vibe") || ""),
-            sex: pickCustom("sex", "sexOther"),
-            orientation: pickCustom("orientation", "orientationOther"),
-            ageBracket: pickCustom("ageBracket", "ageBracketOther"),
-            twt: String(fd.get("twt") || ""),
-            age: Number(fd.get("age") || 18),
-            insta: String(fd.get("insta") || ""),
-            workStatus: String(fd.get("workStatus") || ""),
-            jobTitle: String(fd.get("jobTitle") || ""),
-            location: String(fd.get("location") || ""),
-            type: pickCustom("type", "typeOther"),
-            loveLanguage: pickCustom("loveLanguage", "loveLanguageOther"),
-            ldr: pickCustom("ldr", "ldrOther"),
-            selfDesc: String(fd.get("selfDesc") || ""),
-            typeDesc: String(fd.get("typeDesc") || ""),
-            redFlags: String(fd.get("redFlags") || ""),
-            avoidRedFlags: String(fd.get("avoidRedFlags") || ""),
-            hobbies: String(fd.get("hobbies") || ""),
-            stans: String(fd.get("stans") || ""),
-            favMedia: String(fd.get("favMedia") || ""),
-            idealDate: String(fd.get("idealDate") || ""),
-            bio: String(fd.get("bio") || ""),
-            finalNotes: String(fd.get("finalNotes") || "")
-          };
-
-          state.profiles.unshift(profile);
+          if (!entry.privacyConsent) return showToast("Please accept the RA 10173 privacy notice first.");
+          if (entry.age < 18) return showToast("CupidBoard is 18+ only.");
+          const existingIdx = state.profiles.findIndex((p) => normalizeUsername(p.handle) === normalizeUsername(entry.handle));
+          if (existingIdx >= 0) state.profiles[existingIdx] = entry;
+          else state.profiles.unshift(entry);
+          saveUserPoolCard(entry.handle, entry);
           writeLive(KEYS.profiles, state.profiles);
-          saveUserPoolCard(readLive(KEYS.currentUser, "") || handle, profile);
-          const best = findBestPair(state.profiles);
-          const hadMatchBefore = state.matches.length;
-          renderAutoMatchCard(best, Boolean(best && !hasExistingMatch(best.a.handle, best.b.handle) && state.matches.length >= hadMatchBefore));
-          renderMatches();
+          const pair = findBestPair(state.profiles);
+          renderAutoMatchCard(pair, Boolean(pair));
+          import("./cupidboard-cloud.js")
+            .then((cloud) => {
+              cloud?.insertPoolProfileSupabase?.(entry.handle, entry).catch(() => {});
+              if (pair) {
+                const m = state.matches.find((x) => pairKey(x.aHandle, x.bHandle) === pairKey(pair.a.handle, pair.b.handle));
+                if (m) {
+                  cloud?.upsertMatchSupabase?.({
+                    a_handle: m.aHandle,
+                    b_handle: m.bHandle,
+                    match_code: m.matchCode,
+                    score: m.score,
+                    payload: {
+                      aAvatar: m.aAvatar,
+                      bAvatar: m.bAvatar,
+                      aProfile: m.aProfile,
+                      bProfile: m.bProfile,
+                      reason: m.reason,
+                      idealDate: m.idealDate
+                    }
+                  }).catch(() => {});
+                }
+              }
+            })
+            .catch(() => {});
           if (state.unlocked) renderHost();
-          showToast("Card submitted & saved to your account for quick re-matching!");
+          showToast("Card submitted to live pool!");
         });
+
+        document.getElementById("btn-pool-popup-chat")?.addEventListener("click", () => { if (latestPopupMatchId) openMatchChat(latestPopupMatchId); });
+        document.getElementById("btn-pool-popup-open-modal")?.addEventListener("click", () => document.getElementById("match-popup-modal")?.classList.remove("hidden"));
+        document.getElementById("btn-pool-popup-dismiss")?.addEventListener("click", () => document.getElementById("pool-match-popup-banner")?.classList.add("hidden"));
+        document.getElementById("btn-close-match-popup")?.addEventListener("click", () => document.getElementById("match-popup-modal")?.classList.add("hidden"));
+        document.getElementById("btn-copy-match-code")?.addEventListener("click", () => copyText(document.getElementById("match-popup-code")?.textContent || "", "Match code copied!"));
+        document.getElementById("btn-match-popup-chat")?.addEventListener("click", () => { document.getElementById("match-popup-modal")?.classList.add("hidden"); if (latestPopupMatchId) openMatchChat(latestPopupMatchId); });
+        document.getElementById("btn-match-popup-view-matches")?.addEventListener("click", () => { document.getElementById("match-popup-modal")?.classList.add("hidden"); setMode("matches"); });
+
+        document.getElementById("all-matches-search")?.addEventListener("input", (e) => { allMatchesQuery = (e.target.value || "").trim().toLowerCase(); renderMatches(); });
+        document.getElementById("recent-matches-search")?.addEventListener("input", (e) => { recentMatchesQuery = (e.target.value || "").trim().toLowerCase(); renderMatches(); });
+        document.getElementById("btn-all-matches-clear")?.addEventListener("click", () => { const el = document.getElementById("all-matches-search"); if (el) el.value = ""; allMatchesQuery = ""; renderMatches(); });
+        document.getElementById("btn-recent-matches-clear")?.addEventListener("click", () => { const el = document.getElementById("recent-matches-search"); if (el) el.value = ""; recentMatchesQuery = ""; renderMatches(); });
+
+        document.getElementById("btn-open-qr-modal")?.addEventListener("click", () => document.getElementById("qr-modal")?.classList.remove("hidden"));
+        document.getElementById("support-qr-img")?.addEventListener("click", () => document.getElementById("qr-modal")?.classList.remove("hidden"));
+        document.getElementById("btn-close-qr-modal")?.addEventListener("click", () => document.getElementById("qr-modal")?.classList.add("hidden"));
+        document.getElementById("btn-copy-acct")?.addEventListener("click", () => copyText("0809400235", "Copied BPI account # 0809400235"));
+        document.querySelectorAll(".support-tier-btn").forEach((btn) => btn.addEventListener("click", () => {
+          const inp = document.getElementById("shoutout-tier-input");
+          if (inp) inp.value = btn.dataset.tier || "";
+          document.querySelectorAll(".support-tier-btn").forEach((b) => b.classList.remove("bg-rose-100"));
+          btn.classList.add("bg-rose-100"); showToast(`Selected ${btn.dataset.tier}`);
+        }));
 
         document.getElementById("host-unlock-form")?.addEventListener("submit", (e) => {
           e.preventDefault();
-          if (!isHostAccount()) {
-            state.unlocked = false;
-            syncHostTabVisibility();
-            return showToast("Host Tab is restricted to @lesyeuxdetiny.");
-          }
-          const pass = String(document.getElementById("host-pass-input")?.value || "");
+          if (!isHostAccount()) return showToast("Host Tab is restricted to @lesyeuxdetiny.");
+          const inp = document.getElementById("host-pass-input");
+          if (String(inp?.value || "").trim() !== state.passcode) return showToast("Incorrect host passcode.");
+          state.unlocked = true; inp.value = ""; renderHost(); showToast("Host Tab unlocked");
+        });
+        document.getElementById("btn-host-lock")?.addEventListener("click", () => { state.unlocked = false; renderHost(); });
+
+        const openResetPasscodeModal = (action) => {
+          pendingResetAction = action || "matches";
+          const modal = document.getElementById("clear-matches-modal"), title = modal?.querySelector("h3"), desc = modal?.querySelector("p"), submitBtn = modal?.querySelector('button[type="submit"]'), input = document.getElementById("clear-matches-pass-input");
+          if (title) title.textContent = pendingResetAction === "wipe" ? "Wipe Live Session?" : "Clear All Matches?";
+          if (desc) desc.textContent = pendingResetAction === "wipe" ? "Enter the host passcode to wipe all live session data." : "Enter the host passcode to wipe all live matches from this session.";
+          if (submitBtn) submitBtn.textContent = pendingResetAction === "wipe" ? "🗑️ Confirm Wipe" : "💞 Confirm Clear";
+          if (input) input.value = "";
+          modal?.classList.remove("hidden"); input?.focus();
+        };
+        const closeResetPasscodeModal = () => { document.getElementById("clear-matches-modal")?.classList.add("hidden"); const i = document.getElementById("clear-matches-pass-input"); if (i) i.value = ""; };
+        document.getElementById("btn-host-clear-matches")?.addEventListener("click", () => openResetPasscodeModal("matches"));
+        document.getElementById("btn-host-clear-all")?.addEventListener("click", () => openResetPasscodeModal("wipe"));
+        document.getElementById("btn-close-clear-matches-modal")?.addEventListener("click", closeResetPasscodeModal);
+        document.getElementById("btn-cancel-clear-matches")?.addEventListener("click", closeResetPasscodeModal);
+        document.getElementById("clear-matches-pass-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const pass = String(document.getElementById("clear-matches-pass-input")?.value || "").trim();
           if (pass !== state.passcode) return showToast("Incorrect host passcode.");
-          state.unlocked = true;
-          renderHost();
-          showToast("Host Tab unlocked!");
-        });
-        document.querySelectorAll(".host-subtab-btn").forEach((btn) => btn.addEventListener("click", () => {
-          if (!isHostAccount()) return;
-          const tab = btn.dataset.hostSubtab || "overview";
-          setHostSubtab(tab);
-          if (tab === "approvals") {
-            document.getElementById("host-approvals-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          closeResetPasscodeModal();
+          if (pendingResetAction === "wipe") {
+            state.profiles = []; state.matches = []; state.pitches = []; state.suggestions = []; state.shoutouts = []; state.previewRequests = []; state.activeSpotlight = null; state.dateYouCard = { ...DEFAULT_DATEYOU_CARD }; state.latestMatchId = ""; isDemoModeActive = false;
+            unlockedChatMatchIds.clear(); deletedChatMatchIds.clear(); demoMatchByCode.clear(); activeChatMatchId = ""; chatTabMatchId = "";
+            Object.values(KEYS).forEach((k) => { if (k !== KEYS.accounts && k !== KEYS.claimedUsernames && k !== KEYS.currentUser) deleteLive(k); });
+            deleteLive("cupid_live_active_spotlight");
+            renderAutoMatchCard(null, false); renderMatches(); renderChatTab(); syncActiveRoomsBadge(); renderSuggestions(); renderShoutouts(); renderPoolShoutoutsStrip(); renderPreviewRequestsStatus(); renderDateYouCard(); renderDateYouDMThread(); renderVerdictsTab(); renderHost();
+            showToast("Live session wiped.");
+          } else {
+            state.matches = []; state.latestMatchId = ""; unlockedChatMatchIds.clear(); deletedChatMatchIds.clear(); activeChatMatchId = ""; chatTabMatchId = "";
+            writeLive(KEYS.matches, []); renderMatches(); renderChatTab(); syncActiveRoomsBadge(); renderHost();
+            showToast("All matches cleared.");
           }
-        }));
-        document.getElementById("btn-host-jump-previews")?.addEventListener("click", () => {
-          if (!isHostAccount()) return;
-          setHostSubtab("overview");
-          document.getElementById("host-preview-requests-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
         });
-        document.querySelectorAll(".host-approval-filter").forEach((btn) => btn.addEventListener("click", () => { if (!isHostAccount()) return; hostApprovalFilter = btn.dataset.approvalFilter || "pending"; renderHostApprovalsPanel(); }));
-        document.querySelectorAll(".host-jump-btn").forEach((btn) => btn.addEventListener("click", () => { setMode(btn.dataset.hostJump || "pool"); playChime("click"); }));
+
+        const closeHostResetModal = () => { document.getElementById("reset-passcode-modal")?.classList.add("hidden"); ["reset-current-pass-input", "reset-new-pass-input", "reset-confirm-pass-input"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; }); };
+        document.getElementById("btn-host-reset-passcode")?.addEventListener("click", () => { document.getElementById("reset-passcode-modal")?.classList.remove("hidden"); document.getElementById("reset-current-pass-input")?.focus(); });
+        document.getElementById("btn-close-reset-passcode-modal")?.addEventListener("click", closeHostResetModal);
+        document.getElementById("btn-cancel-reset-passcode")?.addEventListener("click", closeHostResetModal);
+        document.getElementById("reset-passcode-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const cur = String(document.getElementById("reset-current-pass-input")?.value || "").trim(), next = String(document.getElementById("reset-new-pass-input")?.value || "").trim(), conf = String(document.getElementById("reset-confirm-pass-input")?.value || "").trim();
+          if (cur !== state.passcode) return showToast("Current host passcode is incorrect.");
+          if (next.length < 4) return showToast("New passcode must be at least 4 characters.");
+          if (next !== conf) return showToast("New passcodes do not match.");
+          state.passcode = next;
+          const accounts = { ...getAccountsMap() };
+          const hostAcct = accounts[HOST_USERNAME];
+          if (hostAcct && typeof hostAcct === "object") {
+            accounts[HOST_USERNAME] = { ...hostAcct, password: next };
+            writeLive(KEYS.accounts, accounts);
+          }
+          closeHostResetModal(); showToast("Host passcode updated for this session.");
+        });
 
         document.getElementById("host-pair-search-a")?.addEventListener("input", (e) => { hostPairQueryA = e.target.value || ""; renderHost(); });
         document.getElementById("host-pair-search-b")?.addEventListener("input", (e) => { hostPairQueryB = e.target.value || ""; renderHost(); });
         document.getElementById("host-manual-pair-form")?.addEventListener("submit", (e) => {
           e.preventDefault();
-          if (!isHostAccount()) return;
-          const idA = document.getElementById("host-pair-a")?.value || "";
-          const idB = document.getElementById("host-pair-b")?.value || "";
-          if (!idA || !idB || idA === idB) return showToast("Pick two different pool entries.");
-          const a = state.profiles.find((p) => p.id === idA);
-          const b = state.profiles.find((p) => p.id === idB);
-          if (!a || !b) return showToast("Selected entries not found.");
-          if (normalizeUsername(a.handle) === normalizeUsername(b.handle)) {
-            return showToast("A user can't match with themselves.");
-          }
-          const { score } = computeCompatibility(a, b);
-          const matchObj = recordMatchIfNew({ a, b, score: Math.max(MATCH_THRESHOLD, score) });
-          renderMatches();
-          renderChatTab();
-          renderHost();
-          syncActiveRoomsBadge();
-          openMatchPopup({ a, b, score: Math.max(MATCH_THRESHOLD, score) }, matchObj);
+          const a = state.profiles.find((p, i) => String(p.id || i) === document.getElementById("host-pair-a")?.value), b = state.profiles.find((p, i) => String(p.id || i) === document.getElementById("host-pair-b")?.value);
+          if (!a || !b || a.id === b.id) return showToast("Pick two different pool entries.");
+          const { score } = computeCompatibility(a, b), matchObj = recordMatchIfNew({ a, b, score });
+          renderMatches(); renderHost(); openMatchPopup({ a, b, score }, matchObj); playChime("match");
         });
 
         document.getElementById("btn-host-seed-demo")?.addEventListener("click", () => {
-          if (!isHostAccount()) return;
-          isDemoModeActive = true;
-          const now = Date.now();
           const demoProfiles = [
-            { id: "demo_1", avatar: "🧸", handle: "@cupid_tiny", vibe: "Indie Bookworm", sex: "Female", orientation: "WLW", ageBracket: "24–30", age: 25, twt: "@cupid_tiny", insta: "@cupid_tiny", workStatus: "Working", jobTitle: "Engineer", location: "Manila", type: "femmes", loveLanguage: "quality time", ldr: "yay", hobbies: "reading, matcha, thrift", stans: "indie", favMedia: "films", idealDate: "Matcha & bookshop", bio: "Cozy nights.", finalNotes: "Ready!" },
-            { id: "demo_2", avatar: "🍓", handle: "@matcha_mira", vibe: "Indie Bookworm", sex: "Female", orientation: "WLW", ageBracket: "24–30", age: 24, twt: "@matcha_mira", insta: "@matcha_mira", workStatus: "Working", jobTitle: "Engineer", location: "Manila", type: "femmes", loveLanguage: "quality time", ldr: "yay", hobbies: "reading, coffee, vinyl", stans: "indie", favMedia: "films", idealDate: "Bookshop walk", bio: "Looking for a spark.", finalNotes: "Hi!" },
-            { id: "demo_3", avatar: "☕", handle: "@brew_leo", vibe: "Cozy Café", sex: "Male", orientation: "Straight", ageBracket: "24–30", age: 26, twt: "@brew_leo", insta: "@brew_leo", workStatus: "Freelance", jobTitle: "Designer", location: "QC", type: "chill / low-key", loveLanguage: "gift giving", ldr: "depends how far away", hobbies: "pour-over, sketching, playlists", stans: "city pop", favMedia: "anime", idealDate: "Late-night diner", bio: "Always brings extra snacks.", finalNotes: "Down for coffee." }
+            { id: "demo_1", avatar: "🧸", handle: "@matcha_mika", twt: "@matcha_mika", insta: "@mika.ig", age: 22, sex: "Female", orientation: "WLW", ageBracket: "18–23", workStatus: "Student", jobTitle: "Arch", location: "Manila", vibe: "Cozy Café", type: "femmes", loveLanguage: "quality time", ldr: "yay", idealDate: "Matcha & books", bio: "Film photos & pastries." },
+            { id: "demo_2", avatar: "🍓", handle: "@vinyl_rae", twt: "@vinyl_rae", insta: "@rae.ig", age: 23, sex: "Female", orientation: "WLW", ageBracket: "18–23", workStatus: "Student", jobTitle: "Design", location: "Manila", vibe: "Cozy Café", type: "soft masc", loveLanguage: "quality time", ldr: "yay", idealDate: "Vinyl bar & coffee", bio: "Indie records & late walks." },
+            { id: "demo_3", avatar: "🎧", handle: "@synth_leo", twt: "@synth_leo", insta: "@leo.ig", age: 25, sex: "Male", orientation: "MLM", ageBracket: "24–30", workStatus: "Freelance", jobTitle: "Producer", location: "QC", vibe: "Night Owl DJ", type: "alt / streetwear", loveLanguage: "words of affirmation", ldr: "depends how far away", idealDate: "Rooftop synths & tacos", bio: "Drum machines & iced oat latte." }
           ];
-          state.profiles = demoProfiles;
+          demoProfiles.forEach((dp) => { if (!state.profiles.some((p) => p.handle === dp.handle)) state.profiles.push(dp); });
           writeLive(KEYS.profiles, state.profiles);
-
-          const demoMatch1 = {
-            id: "demo_m_1",
-            aHandle: "@cupid_tiny",
-            bHandle: "@matcha_mira",
-            aAvatar: "🧸",
-            bAvatar: "🍓",
-            aProfile: demoProfiles[0],
-            bProfile: demoProfiles[1],
-            score: 94,
-            reason: "94% compatibility • Indie Bookworm",
-            idealDate: "Matcha & bookshop",
-            matchCode: "CUPID-8K4M",
-            createdAt: new Date(now - 120000).toISOString()
-          };
-          const demoMatch2 = {
-            id: "demo_m_2",
-            aHandle: "@brew_leo",
-            bHandle: "@cupid_tiny",
-            aAvatar: "☕",
-            bAvatar: "🧸",
-            aProfile: demoProfiles[2],
-            bProfile: demoProfiles[0],
-            score: 76,
-            reason: "76% compatibility • Cozy Café",
-            idealDate: "Late-night diner",
-            matchCode: "CUPID-3N9P",
-            createdAt: new Date(now - 60000).toISOString()
-          };
-          demoMatchByCode.clear();
-          demoMatchByCode.set(demoMatch1.matchCode, demoMatch1);
-          demoMatchByCode.set(demoMatch2.matchCode, demoMatch2);
-
-          const existingMatchIds = new Set((state.matches || []).map((m) => m.id));
-          [demoMatch1, demoMatch2].forEach((dm) => {
-            if (!existingMatchIds.has(dm.id)) state.matches.unshift(dm);
-          });
-          state.latestMatchId = demoMatch1.id;
+          const demoMatches = [
+            { id: "demo_m_1", aHandle: "@matcha_mika", bHandle: "@vinyl_rae", aAvatar: "🧸", bAvatar: "🍓", score: 92, reason: "92% compatibility • Cozy Café", idealDate: "Matcha & books", matchCode: "CUPID-8K4M", createdAt: new Date().toISOString() },
+            { id: "demo_m_2", aHandle: "@synth_leo", bHandle: "@matcha_mika", aAvatar: "🎧", bAvatar: "🧸", score: 78, reason: "78% compatibility • Music & vibes", idealDate: "Rooftop synths & tacos", matchCode: "CUPID-4N2P", createdAt: new Date(Date.now() - 60000).toISOString() }
+          ];
+          demoMatches.forEach((dm) => { demoMatchByCode.set(dm.matchCode, dm); if (!state.matches.some((m) => m.matchCode === dm.matchCode)) state.matches.unshift(dm); });
           writeLive(KEYS.matches, state.matches);
-
-          const chatMap = { ...readLive(KEYS.matchChats, {}) };
-          if (!Array.isArray(chatMap.demo_m_1) || !chatMap.demo_m_1.length) {
-            chatMap.demo_m_1 = [
-              { id: "dmsg_1", senderSide: "match", senderHandle: "@matcha_mira", sender: "@matcha_mira", text: "Hi! Saw we both picked bookshop walks 📚", createdAt: new Date(now - 90000).toISOString() },
-              { id: "dmsg_2", senderSide: "user", senderHandle: "@cupid_tiny", sender: "@cupid_tiny", text: "Yes!! Iced matcha first then thrift?", createdAt: new Date(now - 45000).toISOString() }
-            ];
-            writeLive(KEYS.matchChats, chatMap);
-          }
-
-          const demoPitches = [
-            { id: "demo_pt_1", targetHandle: "@lowkeyhost", applicant: "@matcha_mira", verdict: "CHAOTIC YES", pitch: "Best host energy + brings iced matcha." },
-            { id: "demo_pt_2", targetHandle: "@cupid_tiny", applicant: "@brew_leo", verdict: "APPROVED", pitch: "10/10 book recs and zero flake energy." }
-          ];
-          const existingPitchIds = new Set((state.pitches || []).map((p) => p.id));
-          state.pitches = [...demoPitches.filter((p) => !existingPitchIds.has(p.id)), ...(state.pitches || [])];
-          writeLive(KEYS.pitches, state.pitches);
-
-          const demoSuggestions = [
-            { id: "demo_s_1", author: "@brew_leo", category: "Segment Format", title: "Blind Red-Flag Draft", details: "Pick 3 red flags and defend why they're iconic.", votes: 4 }
-          ];
-          const existingSugIds = new Set((state.suggestions || []).map((s) => s.id));
-          state.suggestions = [...demoSuggestions.filter((s) => !existingSugIds.has(s.id)), ...(state.suggestions || [])];
-          writeLive(KEYS.suggestions, state.suggestions);
-
-          const demoShoutouts = [
-            {
-              id: "demo_so_live",
-              name: "@patron_aria",
-              tierLabel: "🥐🍓 Pastry + Latte",
-              amount: 150,
-              refCode: "BPI-DEMO-150",
-              message: "Rooting for all the WLW/MLM matches tonight!",
-              status: "approved",
-              durationHours: 2,
-              durationLabel: "2h",
-              expiresAt: now + 2 * 3600000,
-              createdAt: new Date(now - 300000).toISOString()
-            },
-            {
-              id: "demo_so_pend",
-              name: "@vip_kairo",
-              tierLabel: "💘👑 Cupid Patron",
-              amount: 1000,
-              refCode: "INSTA-DEMO-1000",
-              message: "24h spotlight tip test — approve me!",
-              status: "pending",
-              durationHours: 24,
-              durationLabel: "24h",
-              expiresAt: 0,
-              createdAt: new Date(now - 60000).toISOString()
-            }
-          ];
-          const existingSoIds = new Set((state.shoutouts || []).map((s) => s.id));
-          state.shoutouts = [...demoShoutouts.filter((s) => !existingSoIds.has(s.id)), ...(state.shoutouts || [])];
-          writeLive(KEYS.shoutouts, state.shoutouts);
-
-          const demoPreviews = [
-            {
-              id: "demo_prev_live",
-              sessionId: SESSION_ID,
-              handle: "@spotlight_sol",
-              vibe: "Film & Vinyl",
-              age: "24",
-              orientation: "Bi / Pan",
-              type: "chill / low-key",
-              location: "Makati",
-              idealDate: "Vinyl bar & fries",
-              loveLanguage: "quality time",
-              about: "Paid 1h spotlight sample — currently live in lineup!",
-              hours: 1,
-              paymentMethod: "InstaPay / QR",
-              amount: 100,
-              refCode: "PAY-LIVE-100",
-              status: "approved",
-              expiresAt: now + 55 * 60000,
-              createdAt: new Date(now - 300000).toISOString()
-            },
-            {
-              id: "demo_prev_pend",
-              sessionId: SESSION_ID,
-              handle: "@paid_claire",
-              vibe: "Hopeless Romantic",
-              age: "23",
-              orientation: "WLW",
-              type: "femmes",
-              location: "BGC",
-              idealDate: "Sunset picnic",
-              loveLanguage: "words of affirmation",
-              about: "Paid ₱600 (12h) sample waiting for host approval.",
-              hours: 12,
-              paymentMethod: "BPI Transfer",
-              amount: 600,
-              refCode: "PAY-PEND-600",
-              status: "pending",
-              createdAt: new Date(now - 90000).toISOString()
-            }
-          ];
-          const existingPrevIds = new Set((state.previewRequests || []).map((r) => r.id));
-          state.previewRequests = [...demoPreviews.filter((r) => !existingPrevIds.has(r.id)), ...(state.previewRequests || [])];
-          writeLive(KEYS.previewRequests, state.previewRequests);
-
-          const reports = [...readLive(KEYS.safetyReports, [])];
-          if (!reports.some((r) => r.id === "demo_rep_1")) {
-            reports.unshift({
-              id: "demo_rep_1",
-              matchId: "demo_m_2",
-              pairLabel: "@brew_leo × @cupid_tiny",
-              reason: "Suspicious links / scam",
-              note: "Sample safety report for Host Tab testing.",
-              createdAt: new Date(now - 180000).toISOString()
-            });
-            writeLive(KEYS.safetyReports, reports);
-          }
-
-          saveDateYouDM(SESSION_ID, {
-            id: "demo_dm_1",
-            from: "user",
-            sender: "@cupid_tiny",
-            text: "Hey host, sent my paid preview sample!",
-            createdAt: new Date(now - 120000).toISOString()
-          });
-
-          const best = findBestPair(state.profiles);
-          renderAutoMatchCard(best, false);
-          renderMatches();
-          renderChatTab();
-          renderVerdictsTab();
-          renderSuggestions();
-          renderShoutouts();
-          renderPoolShoutoutsStrip();
-          renderPreviewRequestsStatus();
-          renderDateYouCard();
-          renderDateYouDMThread();
-          renderHost();
-          syncActiveRoomsBadge();
-          showToast("Seeded full demo pool (matches, codes, paid previews, shoutouts, DMs & reports)!");
+          isDemoModeActive = true;
+          renderAutoMatchCard(findBestPair(state.profiles), false); renderMatches(); renderChatTab(); renderHost();
+          showToast("Seeded demo pool & matches (CUPID-8K4M, CUPID-4N2P)");
         });
+
         document.getElementById("btn-host-exit-demo")?.addEventListener("click", () => {
-          if (!isHostAccount()) return;
-          isDemoModeActive = false;
-          state.profiles = [];
-          writeLive(KEYS.profiles, state.profiles);
-          renderAutoMatchCard(null, false);
-          renderHost();
-          showToast("Exited demo pool.");
+          const demoHandles = new Set(["@matcha_mika", "@vinyl_rae", "@synth_leo"]), demoCodes = new Set(["CUPID-8K4M", "CUPID-4N2P"]);
+          state.profiles = state.profiles.filter((p) => !demoHandles.has(p.handle));
+          state.matches = state.matches.filter((m) => !demoCodes.has(normalizeMatchCode(m.matchCode)));
+          demoMatchByCode.clear(); isDemoModeActive = false;
+          writeLive(KEYS.profiles, state.profiles); writeLive(KEYS.matches, state.matches);
+          renderAutoMatchCard(findBestPair(state.profiles), false); renderMatches(); renderChatTab(); renderHost();
+          showToast("Exited demo mode.");
         });
 
-        const openResetModal = (action) => {
-          if (!isHostAccount()) return;
-          pendingResetAction = action;
-          const inp = document.getElementById("clear-matches-pass-input");
-          if (inp) inp.value = "";
-          document.getElementById("clear-matches-modal")?.classList.remove("hidden");
-        };
-        document.getElementById("btn-host-clear-matches")?.addEventListener("click", () => openResetModal("matches"));
-        document.getElementById("btn-host-clear-all")?.addEventListener("click", () => openResetModal("all"));
-        document.getElementById("btn-close-clear-matches-modal")?.addEventListener("click", () => document.getElementById("clear-matches-modal")?.classList.add("hidden"));
-        document.getElementById("btn-cancel-clear-matches")?.addEventListener("click", () => document.getElementById("clear-matches-modal")?.classList.add("hidden"));
-        document.getElementById("clear-matches-pass-form")?.addEventListener("submit", (e) => {
-          e.preventDefault();
-          if (!isHostAccount()) return;
-          const pass = String(document.getElementById("clear-matches-pass-input")?.value || "");
-          if (pass !== state.passcode) return showToast("Incorrect host passcode.");
-          if (pendingResetAction === "all") {
-            state.profiles = []; state.matches = []; state.pitches = []; state.suggestions = []; state.shoutouts = []; state.previewRequests = [];
-            writeLive(KEYS.profiles, []); writeLive(KEYS.matches, []); writeLive(KEYS.pitches, []); writeLive(KEYS.suggestions, []); writeLive(KEYS.shoutouts, []); writeLive(KEYS.previewRequests, []);
-          } else {
-            state.matches = [];
-            writeLive(KEYS.matches, []);
-          }
-          unlockedChatMatchIds.clear();
-          document.getElementById("clear-matches-modal")?.classList.add("hidden");
-          renderAutoMatchCard(null, false); renderMatches(); renderChatTab(); renderVerdictsTab(); renderSuggestions(); renderShoutouts(); renderPoolShoutoutsStrip(); renderHost(); syncActiveRoomsBadge();
-          showToast("Cleared live session data.");
-        });
-
-        document.getElementById("btn-host-reset-passcode")?.addEventListener("click", () => { if (isHostAccount()) document.getElementById("reset-passcode-modal")?.classList.remove("hidden"); });
-        document.getElementById("btn-close-reset-passcode-modal")?.addEventListener("click", () => document.getElementById("reset-passcode-modal")?.classList.add("hidden"));
-        document.getElementById("btn-cancel-reset-passcode")?.addEventListener("click", () => document.getElementById("reset-passcode-modal")?.classList.add("hidden"));
-        document.getElementById("reset-passcode-form")?.addEventListener("submit", (e) => {
-          e.preventDefault();
-          if (!isHostAccount()) return;
-          const cur = String(document.getElementById("reset-current-pass-input")?.value || "");
-          const next = String(document.getElementById("reset-new-pass-input")?.value || "");
-          const conf = String(document.getElementById("reset-confirm-pass-input")?.value || "");
-          if (cur !== state.passcode) return showToast("Current passcode is incorrect.");
-          if (next.length < 4 || next !== conf) return showToast("New passcodes must match (min 4 chars).");
-          state.passcode = next;
-          const accounts = { ...getAccountsMap() };
-          if (accounts[HOST_USERNAME]) {
-            accounts[HOST_USERNAME] = { ...accounts[HOST_USERNAME], password: next };
-            writeLive(KEYS.accounts, accounts);
-          }
-          document.getElementById("reset-passcode-modal")?.classList.add("hidden");
-          showToast("Host passcode updated.");
-        });
+        const toggleAudio = () => { audioEnabled = !audioEnabled; syncAudioButtons(); if (audioEnabled) { ensureAudio(); startMusic(); playChime("click"); } else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } };
+        const toggleMusic = () => { musicEnabled = !musicEnabled; if (musicEnabled && !audioEnabled) audioEnabled = true; syncAudioButtons(); if (musicEnabled) { ensureAudio(); startMusic(); } else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } };
+        document.getElementById("btn-greeting-audio")?.addEventListener("click", toggleAudio);
+        document.getElementById("btn-footer-audio")?.addEventListener("click", toggleAudio);
+        document.getElementById("btn-footer-music")?.addEventListener("click", toggleMusic);
+        document.getElementById("btn-footer-theme")?.addEventListener("click", () => { setDarkMode(!darkModeEnabled); playChime("click"); });
       }
 
-      initAvatars();
-      ["sex", "orientation", "bracket", "type", "love", "ldr"].forEach((k) => wireOther(`${k}-select`, `${k}-other`));
+      const TUTORIAL_CHAPTERS = [
+        { title: "Account & Recovery", badge: "STEP 1/8", tip: "Claim a unique @handle, log in, or reset via password hint." },
+        { title: "Join Pool & 70% Match", badge: "STEP 2/8", tip: "Pick an avatar, fill vibe/orientation, accept RA 10173, auto-match." },
+        { title: "Matches Archive", badge: "STEP 3/8", tip: "Browse masked connections and search full or latest 10." },
+        { title: "Chat & Safety", badge: "STEP 4/8", tip: "Unlock CUPID-XXXX, use date/music chips, report, or QR-block." },
+        { title: "Would I Date You?", badge: "STEP 5/8", tip: "Swipe the lineup, pitch verdicts, request spotlights, DM host." },
+        { title: "Verdicts Inbox", badge: "STEP 6/8", tip: "Switch between For My @handle and By Me private stamps." },
+        { title: "Suggestions Board", badge: "STEP 7/8", tip: "Pitch segment ideas and upvote community favorites." },
+        { title: "Support Tiers", badge: "STEP 8/8", tip: "Pay via QR/BPI and submit shoutouts for host approval." }
+      ];
+
+      function drawTutorialCanvas(progress) {
+        const canvas = document.getElementById("tutorial-animated-canvas");
+        if (!canvas) return;
+        const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect(), w = Math.max(320, rect.width || 640), h = Math.max(180, rect.height || 360);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.save(); ctx.scale(dpr, dpr);
+        const p = Math.max(0, Math.min(100, Number(progress) || 0)), idx = Math.min(TUTORIAL_CHAPTERS.length - 1, Math.floor((p / 100) * TUTORIAL_CHAPTERS.length)), ch = TUTORIAL_CHAPTERS[idx];
+        const grad = ctx.createLinearGradient(0, 0, w, h); grad.addColorStop(0, "#23171d"); grad.addColorStop(1, "#4a1d2b"); ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#fffdfb"; ctx.fillRect(24, 24, w - 48, h - 48); ctx.strokeStyle = "#23171d"; ctx.lineWidth = 3; ctx.strokeRect(24, 24, w - 48, h - 48);
+        ctx.fillStyle = "#f43f5e"; ctx.fillRect(44, 44, 110, 26); ctx.fillStyle = "#ffffff"; ctx.font = "bold 12px 'Space Mono', monospace"; ctx.fillText(ch.badge, 54, 62);
+        ctx.fillStyle = "#23171d"; ctx.font = "bold 24px 'Fraunces', Georgia, serif"; ctx.fillText(ch.title, 44, 108);
+        ctx.fillStyle = "#523f49"; ctx.font = "14px Inter, sans-serif"; ctx.fillText(ch.tip, 44, 140);
+        const barX = 44, barY = h - 64, barW = w - 88;
+        ctx.fillStyle = "#fceef3"; ctx.fillRect(barX, barY, barW, 12); ctx.fillStyle = "#f43f5e"; ctx.fillRect(barX, barY, (barW * p) / 100, 12);
+        ctx.strokeStyle = "#23171d"; ctx.lineWidth = 2; ctx.strokeRect(barX, barY, barW, 12);
+        document.querySelectorAll(".tut-chapter-btn").forEach((btn) => { const active = Number(btn.dataset.tutChapter) === idx; btn.classList.toggle("bg-rose-500", active); btn.classList.toggle("text-white", active); btn.classList.toggle("bg-white", !active); btn.classList.toggle("text-[#23171d]", !active); });
+        const scrubber = document.getElementById("tutorial-anim-scrubber"), label = document.getElementById("tutorial-anim-chapter");
+        if (scrubber && document.activeElement !== scrubber) scrubber.value = String(Math.round(p));
+        if (label) label.textContent = `${idx + 1}/${TUTORIAL_CHAPTERS.length} • ${ch.title}`;
+        ctx.restore();
+      }
+
+      function initTutorialTab() {
+        const toggleBtn = document.getElementById("btn-tutorial-anim-toggle"), restartBtn = document.getElementById("btn-tutorial-anim-restart"), scrubber = document.getElementById("tutorial-anim-scrubber");
+        const stopAnim = () => { tutorialAnimPlaying = false; if (tutorialAnimTimer) { clearInterval(tutorialAnimTimer); tutorialAnimTimer = null; } if (toggleBtn) toggleBtn.textContent = "▶ Play Walkthrough"; };
+        const startAnim = () => { stopAnim(); tutorialAnimPlaying = true; if (toggleBtn) toggleBtn.textContent = "❚❚ Pause"; tutorialAnimTimer = setInterval(() => { tutorialAnimProgress += 1.2; if (tutorialAnimProgress >= 100) { tutorialAnimProgress = 100; drawTutorialCanvas(tutorialAnimProgress); stopAnim(); return; } drawTutorialCanvas(tutorialAnimProgress); }, 120); };
+        toggleBtn?.addEventListener("click", () => (tutorialAnimPlaying ? stopAnim() : startAnim()));
+        restartBtn?.addEventListener("click", () => { tutorialAnimProgress = 0; drawTutorialCanvas(tutorialAnimProgress); startAnim(); });
+        scrubber?.addEventListener("input", (e) => { stopAnim(); tutorialAnimProgress = Number(e.target.value) || 0; drawTutorialCanvas(tutorialAnimProgress); });
+        document.querySelectorAll(".tut-chapter-btn").forEach((btn) => btn.addEventListener("click", () => { stopAnim(); const idx = Math.max(0, Math.min(TUTORIAL_CHAPTERS.length - 1, Number(btn.dataset.tutChapter) || 0)); tutorialAnimProgress = (idx / TUTORIAL_CHAPTERS.length) * 100 + 1; drawTutorialCanvas(tutorialAnimProgress); }));
+        window.addEventListener("resize", () => drawTutorialCanvas(tutorialAnimProgress));
+        drawTutorialCanvas(0);
+      }
+
+      function initPresence() {
+        const badge = document.getElementById("header-online-count"), syncBadge = document.getElementById("header-sync-badge");
+        const updateCount = () => {
+          const now = Date.now(), map = { ...readLive(KEYS.presenceMap, {}) };
+          map[SESSION_ID] = now;
+          Object.keys(map).forEach((id) => { if (now - Number(map[id] || 0) > 15000) delete map[id]; });
+          writeLive(KEYS.presenceMap, map);
+          const count = Math.max(1, Object.keys(map).length, lastCloudOnlineCount);
+          if (badge) badge.textContent = String(count);
+          if (syncBadge) syncBadge.textContent = count > 1 ? `● ${count} Live` : "● Live Online";
+        };
+        try {
+          if ("BroadcastChannel" in window) {
+            liveChannel = new BroadcastChannel("cupidboard_live_v1");
+            liveChannel.onmessage = (ev) => {
+              const msg = ev?.data;
+              if (!msg || typeof msg !== "object") return;
+              if (msg.type === "set" && msg.key) LIVE_STORE[msg.key] = msg.value;
+              if (msg.type === "del" && msg.key) delete LIVE_STORE[msg.key];
+              if (msg.key === KEYS.profiles) { state.profiles = Array.isArray(msg.value) ? msg.value : []; renderAutoMatchCard(findBestPair(state.profiles), false); }
+              if (msg.key === KEYS.matches) { state.matches = Array.isArray(msg.value) ? msg.value : []; renderMatches(); renderChatTab(); syncActiveRoomsBadge(); }
+              if (msg.key === KEYS.matchChats) { renderChatMessages(state.matches.find((m) => m.id === activeChatMatchId)); renderChatTab(); }
+              if (msg.key === KEYS.previewRequests) { state.previewRequests = Array.isArray(msg.value) ? msg.value : []; renderPreviewRequestsStatus(); renderDateYouCard(); }
+              if (msg.key === KEYS.dateYouCard) { state.dateYouCard = { ...DEFAULT_DATEYOU_CARD, ...(msg.value || {}) }; renderDateYouCard(); }
+              if (msg.key === KEYS.dateYouDMs) renderDateYouDMThread();
+              if (msg.key === KEYS.shoutouts) { state.shoutouts = Array.isArray(msg.value) ? msg.value : []; renderShoutouts(); renderPoolShoutoutsStrip(); }
+              if (msg.key === KEYS.pitches) { state.pitches = Array.isArray(msg.value) ? msg.value : []; renderVerdictsTab(); }
+              if (msg.key === KEYS.suggestions) { state.suggestions = Array.isArray(msg.value) ? msg.value : []; renderSuggestions(); }
+              if (msg.key === KEYS.currentUser) syncAuthStatusUI();
+              if (msg.key === KEYS.presenceMap) updateCount();
+              if (state.unlocked) renderHost();
+            };
+          }
+        } catch (_) {}
+
+        window.addEventListener("storage", (ev) => {
+          if (!ev || !ev.key) return;
+          delete LIVE_STORE[ev.key];
+          if (ev.key === KEYS.presenceMap) updateCount();
+          if (ev.key === KEYS.matches) {
+            state.matches = readLive(KEYS.matches, []);
+            renderMatches(); renderChatTab(); syncActiveRoomsBadge();
+          }
+          if (ev.key === KEYS.profiles) {
+            state.profiles = readLive(KEYS.profiles, []);
+            renderAutoMatchCard(findBestPair(state.profiles), false);
+          }
+          if (ev.key === KEYS.previewRequests) {
+            state.previewRequests = readLive(KEYS.previewRequests, []);
+            renderPreviewRequestsStatus(); renderDateYouCard();
+          }
+          if (ev.key === KEYS.shoutouts) {
+            state.shoutouts = readLive(KEYS.shoutouts, []);
+            renderShoutouts(); renderPoolShoutoutsStrip();
+          }
+          if (ev.key === KEYS.dateYouCard) {
+            state.dateYouCard = { ...DEFAULT_DATEYOU_CARD, ...readLive(KEYS.dateYouCard, {}) };
+            renderDateYouCard();
+          }
+          if (ev.key === KEYS.currentUser) syncAuthStatusUI();
+          if (state.unlocked) renderHost();
+        });
+
+        updateCount();
+        setInterval(updateCount, 5000);
+        setInterval(() => {
+          purgeExpiredPreviewRequests();
+          renderPoolShoutoutsStrip();
+          if (state.currentMode === "dateyou") {
+            renderDateYouCard();
+            renderPreviewRequestsStatus();
+          }
+          if (state.unlocked && hostActiveSubtab === "approvals") renderHostApprovalsPanel();
+        }, 1000);
+      }
+
+      function initCloudBridge() {
+        import("./cupidboard-cloud.js")
+          .then((cloud) => {
+            if (!cloud?.ready) return;
+
+            if (typeof cloud.listPoolProfilesSupabase === "function") {
+              cloud.listPoolProfilesSupabase(100).then((rows) => {
+                if (!Array.isArray(rows) || !rows.length) return;
+                const remoteProfiles = rows.map((r) => ({
+                  id: r.id,
+                  handle: r.handle,
+                  ...(r.payload || {})
+                }));
+                const byHandle = new Map(state.profiles.map((p) => [normalizeUsername(p.handle), p]));
+                remoteProfiles.forEach((rp) => {
+                  const k = normalizeUsername(rp.handle);
+                  if (k && !byHandle.has(k)) byHandle.set(k, rp);
+                });
+                state.profiles = Array.from(byHandle.values());
+                renderAutoMatchCard(findBestPair(state.profiles), false);
+                if (state.unlocked) renderHost();
+              }).catch(() => {});
+            }
+
+            if (typeof cloud.heartbeatPresence === "function") {
+              cloud.heartbeatPresence(SESSION_ID).then((c) => { if (typeof c === "number" && c > 0) lastCloudOnlineCount = Math.max(lastCloudOnlineCount, c); }).catch(() => {});
+              setInterval(() => cloud.heartbeatPresence(SESSION_ID).then((c) => { if (typeof c === "number" && c > 0) lastCloudOnlineCount = Math.max(lastCloudOnlineCount, c); }).catch(() => {}), 8000);
+            }
+
+            if (typeof cloud.subscribeOnlineCount === "function") {
+              cloud.subscribeOnlineCount((c) => {
+                if (typeof c === "number" && c > 0) {
+                  lastCloudOnlineCount = Math.max(lastCloudOnlineCount, c);
+                  const el = document.getElementById("header-online-count");
+                  if (el) el.textContent = String(Math.max(Number(el.textContent) || 1, lastCloudOnlineCount));
+                }
+              });
+            }
+
+            if (typeof cloud.startOnlineSync === "function") {
+              cloud.startOnlineSync({
+                sessionId: SESSION_ID,
+                intervalMs: 8000,
+                onSnapshot: (snap) => {
+                  if (Array.isArray(snap?.matches)) {
+                    const byCode = new Map(state.matches.map((m) => [normalizeMatchCode(m.matchCode), m]));
+                    snap.matches.forEach((row) => {
+                      const code = normalizeMatchCode(row.match_code);
+                      if (!code || byCode.has(code)) return;
+                      const p = row.payload || {};
+                      byCode.set(code, {
+                        id: row.id,
+                        aHandle: row.a_handle,
+                        bHandle: row.b_handle,
+                        aAvatar: p.aAvatar || "🧸",
+                        bAvatar: p.bAvatar || "🍓",
+                        aProfile: p.aProfile || null,
+                        bProfile: p.bProfile || null,
+                        score: row.score ?? 70,
+                        reason: p.reason || `${row.score ?? 70}% compatibility`,
+                        idealDate: p.idealDate || "Coffee & a walk",
+                        matchCode: code,
+                        createdAt: row.created_at
+                      });
+                    });
+                    state.matches = Array.from(byCode.values());
+                    renderMatches();
+                    renderChatTab();
+                    syncActiveRoomsBadge();
+                  }
+                  if (Array.isArray(snap?.suggestions)) {
+                    state.suggestions = snap.suggestions.map((s) => ({
+                      id: s.id,
+                      author: s.author,
+                      category: s.category,
+                      title: s.title,
+                      details: s.details,
+                      votes: s.votes ?? 1
+                    }));
+                    renderSuggestions();
+                  }
+                  if (Array.isArray(snap?.shoutouts)) {
+                    const approvedRemote = snap.shoutouts.map((s) => ({
+                      id: s.id,
+                      name: s.name,
+                      tierLabel: s.tier_label,
+                      amount: s.amount,
+                      refCode: s.ref_code,
+                      message: s.message,
+                      status: s.status,
+                      durationHours: s.duration_hours || 1,
+                      expiresAt: s.expires_at ? Date.parse(s.expires_at) : 0,
+                      createdAt: s.created_at
+                    }));
+                    const pendingLocal = state.shoutouts.filter((s) => s.status === "pending");
+                    state.shoutouts = [...pendingLocal, ...approvedRemote];
+                    renderShoutouts();
+                    renderPoolShoutoutsStrip();
+                  }
+                  const activeRoom = state.matches.find((m) => m.id === (activeChatMatchId || chatTabMatchId));
+                  if (activeRoom && unlockedChatMatchIds.has(activeRoom.id)) {
+                    syncRemoteMatchMessages(activeRoom);
+                  }
+                  if (state.unlocked) renderHost();
+                }
+              });
+            }
+          })
+          .catch(() => {});
+      }
+
+      initAvatarPicker();
+      initOtherInputs();
       initForms();
-      initHostDateYouEditor();
+      initDedicatedChatTab();
+      initMatchChat();
       initPaidPreviewRequests();
       initDateYouDM();
-      initMatchChat();
-      initDedicatedChatTab();
+      initHostDateYouEditor();
       seedHostAccount();
       initOpeningAuth();
       initTutorialTab();
@@ -4993,30 +4301,20 @@
       setDarkMode(false);
       syncAudioButtons();
       syncAuthStatusUI();
+      document.getElementById("opening-greeting")?.classList.add("hidden");
       renderDateYouCard();
       renderDateYouDMThread();
-      purgeExpiredPreviewRequests();
       renderPreviewRequestsStatus();
-      populateDateYouEditor();
-      renderAutoMatchCard(null, false);
-      renderMatches();
-      renderVerdictsTab();
-      renderSuggestions();
-      renderShoutouts();
       renderPoolShoutoutsStrip();
-      setInterval(() => {
-        purgeExpiredPreviewRequests();
-        renderDateYouCard();
-        renderPreviewRequestsStatus();
-        renderPoolShoutoutsStrip();
-        renderShoutouts();
-        if (state.unlocked && isHostAccount()) {
-          renderHostShoutoutSubmissionsPanel();
-          renderHostApprovalsPanel();
-        }
-      }, 1000);
+      renderShoutouts();
+      renderSuggestions();
+      renderMatches();
+      renderChatTab();
       syncActiveRoomsBadge();
-      document.addEventListener("pointerdown", () => { ensureAudio(); if (!musicTimer) startMusic(); }, { once: true });
+      renderVerdictsTab();
+      renderAutoMatchCard(findBestPair(state.profiles), false);
+      initCloudBridge();
+      setMode("pool");
     })();
   </script>
 </body>
